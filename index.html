@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OKX Futures Lab — Tester Strategii i Symulator Demo</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">F<span>↗</span></div>
+    <div>
+      <h1>OKX Futures Lab <span class="ver">WEB 3.0</span></h1>
+      <p>Tester wskaźników i konto Demo · przecięcia, Heikin Ashi, podział kapitału na 5 pozycji</p>
+    </div>
+  </div>
+  <div class="topright">
+    <button class="pill local-badge" id="topProfileBadge" title="Dane zapisywane wyłącznie w Twojej przeglądarce">🔒 Dane lokalne: ja</button>
+    <span class="pill paper" id="topDemoBadge">DEMO: OFF</span>
+    <span class="pill" id="network">Łączenie…</span>
+    <span id="clock" class="mono">—</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidehead">MENU</div>
+    <button class="nav active" data-tab="quick">▶ Szybki test</button>
+    <button class="nav" data-tab="monitor">◈ Monitor (Demo)</button>
+    <button class="nav" data-tab="positions">▤ Pozycje i historia</button>
+    <button class="nav" data-tab="autotest">⚡ AutoTest</button>
+    <button class="nav" data-tab="backtest">◉ Backtesty</button>
+    <button class="nav" data-tab="docs">📘 Dokumentacja</button>
+
+    <div class="sidehead">STEROWANIE</div>
+    <div class="engine">
+      <div class="eng-row"><span><span class="light" id="scanLight"></span>Skaner</span><strong id="scanState">ON</strong></div>
+      <p id="scanText">Pobieranie danych…</p>
+      <div class="progress"><div id="scanBar"></div></div>
+      <button class="secondary wide" id="btnPause">Wstrzymaj skan</button>
+    </div>
+    <div class="engine">
+      <div class="eng-row"><span><span class="light" id="demoLight"></span>Konto Demo</span><strong id="demoState">OFF</strong></div>
+      <p id="demoRiskText">Gotowe do symulacji</p>
+      <button class="primary wide" id="btnDemoArm">Włącz auto DEMO</button>
+    </div>
+
+    <div class="sidehead">TWÓJ PROFIL LOKALNY</div>
+    <div class="engine profile-mini">
+      <input id="profileNameInput" placeholder="Twoja nazwa (np. Norbert)" maxlength="24">
+      <div class="profile-btns">
+        <button type="button" class="secondary wide" id="btnExportBackup" title="Zapisz swoje dane do pliku JSON">Eksport</button>
+        <button type="button" class="secondary wide" id="btnImportBackup" title="Wczytaj swoje dane z pliku JSON">Import</button>
+      </div>
+      <input type="file" id="importFileInput" accept=".json,application/json" class="hidden">
+      <button type="button" class="danger wide" id="btnClearLocal">Reset moich danych</button>
+    </div>
+
+    <div class="footer">
+      🌐 OKX Public API (CORS)<br>
+      🔒 Osobne dane per przeglądarka<br>
+      Zero kluczy API · Tylko symulacja
+    </div>
+  </aside>
+
+  <main>
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- =================== TAB 1: SZYBKI TEST =================== -->
+    <section id="quick" class="tab active">
+      <div class="headline">
+        <div>
+          <h2>Szybki test i dobór najlepszego filtra</h2>
+          <p>Sprawdź walutę lub przetestuj naraz kilka walut, interwałów i 19 strategii na prawdziwych świecach OKX.</p>
+        </div>
+      </div>
+
+      <article class="panel">
+        <div class="form-grid grid-4">
+          <label>Waluta
+            <input id="qCoin" list="instrumentList" value="BTC-USDT-SWAP" placeholder="np. BTC, ETH, SOL">
+          </label>
+          <label>Kapitał testowy (USD)
+            <input id="qCap" type="number" min="1" step="any" value="40000">
+          </label>
+          <label>Okres (1 dzień – 4 lata)
+            <input id="qDays" type="number" min="1" max="1460" step="1" value="3">
+          </label>
+          <label>Interwał świecy
+            <select id="qTf">
+              <option value="1m" selected>1 min</option>
+              <option value="5m">5 min</option>
+              <option value="15m">15 min</option>
+              <option value="1H">1 godz.</option>
+              <option value="4H">4 godz.</option>
+              <option value="1D">1 dzień</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="chip-row" id="qDayChips">
+          <span>Okres:</span>
+          <button type="button" data-days="1">1 dzień</button>
+          <button type="button" data-days="3" class="active">3 dni</button>
+          <button type="button" data-days="7">7 dni</button>
+          <button type="button" data-days="30">30 dni</button>
+          <button type="button" data-days="90">90 dni</button>
+          <button type="button" data-days="180">Pół roku</button>
+          <button type="button" data-days="365">1 rok</button>
+          <button type="button" data-days="730">2 lata</button>
+          <button type="button" data-days="1095">3 lata</button>
+          <button type="button" data-days="1460">4 lata</button>
+        </div>
+
+        <div class="form-grid grid-4">
+          <label>Dźwignia
+            <select id="qLev">
+              <option value="1">1×</option><option value="2">2×</option><option value="3">3×</option>
+              <option value="5">5×</option><option value="10" selected>10×</option><option value="15">15×</option>
+              <option value="20">20×</option><option value="30">30×</option><option value="50">50×</option>
+            </select>
+          </label>
+          <label>Wielkość pozycji (jak działa dźwignia)
+            <select id="qSizing">
+              <option value="leverage_compound" selected>Procent składany: Saldo × % × Dźwignia</option>
+              <option value="leverage_fixed">Stała: Kapitał × % × Dźwignia</option>
+              <option value="margin_slot">Podział na sloty (1/5 kapitału)</option>
+              <option value="risk_atr">Ryzyko % / Stop Loss</option>
+            </select>
+          </label>
+          <label>Zasada wejścia i wyjścia
+            <select id="qExit">
+              <option value="pure" selected>Tylko przecięcia (bez SL/TP)</option>
+              <option value="cross_sl">Przecięcie + Stop Loss</option>
+              <option value="both">Przecięcie + SL / TP</option>
+              <option value="bracket">Tylko SL / TP</option>
+            </select>
+          </label>
+          <label>Wybrany wskaźnik
+            <select id="qPreset"></select>
+          </label>
+        </div>
+
+        <div class="cushion-row" data-for="qMarginPct">
+          <label>Wjazd w pozycję (%) <input id="qMarginPct" type="number" min="1" max="100" step="1" value="80"></label>
+          <div class="chip-row inline-chips">
+            <span>Poduszka (wjazd / rezerwa):</span>
+            <button type="button" data-pct="50">50 / 50</button>
+            <button type="button" data-pct="70">70 / 30</button>
+            <button type="button" data-pct="80" class="active">80 / 20</button>
+            <button type="button" data-pct="90">90 / 10</button>
+            <button type="button" data-pct="100">100% FULL</button>
+          </div>
+          <span class="cushion-info muted tiny" id="qCushionInfo"></span>
+        </div>
+
+        <p class="hint" id="qHint"></p>
+
+        <div class="chip-row" style="margin-top:8px">
+          <span>Interwały do testu „najlepszy filtr”:</span>
+          <div class="check-pills" id="qBestTfChecks">
+            <label><input type="checkbox" value="1m" checked> 1 min</label>
+            <label><input type="checkbox" value="5m" checked> 5 min</label>
+            <label><input type="checkbox" value="15m"> 15 min</label>
+            <label><input type="checkbox" value="1H"> 1 godz.</label>
+            <label><input type="checkbox" value="4H"> 4 godz.</label>
+            <label><input type="checkbox" value="1D"> 1 dzień</label>
+          </div>
+          <button type="button" id="qTfOnly1m">Tylko 1 min</button>
+          <button type="button" id="qTfShort">1m + 5m + 15m</button>
+          <button type="button" id="qTfLong">15m + 1H + 4H</button>
+        </div>
+
+        <div class="actions big-actions">
+          <button class="primary" id="qBtnBest">⚡ Ustaw najlepszy filtr (test 6 walut × 19 strategii)</button>
+          <button class="secondary" id="qBtnSingle">▶ Testuj wybraną walutę</button>
+          <button class="danger hidden" id="qBtnStop">Zatrzymaj</button>
+        </div>
+        <div class="progress big-progress hidden" id="qProgWrap"><div id="qProgBar"></div></div>
+        <p class="status-text" id="qStatus"></p>
+      </article>
+
+      <!-- Real multi-coin benchmark report -->
+      <article class="panel hidden" id="qBestPanel">
+        <div class="panelhead">
+          <div>
+            <h3>Raport: który wskaźnik i interwał naprawdę działa najlepiej?</h3>
+            <p id="qBestMeta">Wyniki z rzeczywistych historycznych świec OKX.</p>
+          </div>
+          <span class="pill good" id="qBestWinnerPill">Lider</span>
+        </div>
+
+        <div class="metrics" id="qBestCards"></div>
+
+        <div class="rank-toolbar">
+          <div class="segmented" id="qBestViewMode">
+            <button type="button" class="active" data-mode="overall">Najlepsze ogólnie</button>
+            <button type="button" data-mode="by_tf">Najlepsze wg interwałów</button>
+          </div>
+
+          <label class="sort-inline">Sortuj:
+            <select id="qBestSort">
+              <option value="score" selected>Ocena ogólna</option>
+              <option value="avgNet">Śr. wynik netto (USD)</option>
+              <option value="avgReturn">Śr. zwrot (%)</option>
+              <option value="profitableCoins">Zyskowne waluty</option>
+              <option value="largeAvgRet">Duże waluty (BTC/ETH/SOL)</option>
+              <option value="smallAvgRet">Tańsze waluty (XRP/DOGE/ADA)</option>
+              <option value="avgWin">Trafność (%)</option>
+              <option value="avgDD">Najniższe obsunięcie (Max DD)</option>
+              <option value="avgTrades">Liczba transakcji</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="chip-row" id="qBestTfFilter">
+          <span>Filtruj interwał:</span>
+          <button type="button" data-tf="ALL" class="active">Wszystkie</button>
+          <button type="button" data-tf="1m">1 min</button>
+          <button type="button" data-tf="5m">5 min</button>
+          <button type="button" data-tf="15m">15 min</button>
+          <button type="button" data-tf="1H">1 godz.</button>
+          <button type="button" data-tf="4H">4 godz.</button>
+          <button type="button" data-tf="1D">1 dzień</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead id="qBestHead">
+              <tr>
+                <th>#</th>
+                <th class="sortable" data-sort="label">Wskaźnik</th>
+                <th class="sortable" data-sort="tf">Interwał</th>
+                <th class="sortable" data-sort="profitableCoins">Zyskowne waluty</th>
+                <th class="sortable" data-sort="avgNet">Śr. wynik netto</th>
+                <th class="sortable" data-sort="avgReturn">Śr. zwrot</th>
+                <th class="sortable" data-sort="largeAvgRet">Duże (BTC/ETH/SOL)</th>
+                <th class="sortable" data-sort="smallAvgRet">Tańsze (XRP/DOGE/ADA)</th>
+                <th class="sortable" data-sort="avgWin">Trafność</th>
+                <th class="sortable" data-sort="avgDD">Max DD</th>
+                <th class="sortable" data-sort="avgTrades">Śr. trans.</th>
+                <th>Najlepsza waluta</th>
+                <th>Użyj</th>
+              </tr>
+            </thead>
+            <tbody id="qBestRows"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- Interactive Strategy Preview Chart inside Quick Test -->
+      <article class="panel chart-panel hidden" id="qPreviewPanel">
+        <div class="panelhead">
+          <div>
+            <h3 id="qpTitle">Podgląd na wykresie</h3>
+            <p id="qpMeta">Kliknij dowolny wiersz powyżej, aby zobaczyć przecięcia, zmienić interwał lub świece Heikin Ashi.</p>
+          </div>
+          <div class="actions">
+            <button class="primary" id="qpCopyDemo">→ Do Demo</button>
+            <button class="secondary" id="qpCopyBack">→ Do Backtestów</button>
+            <button class="secondary" id="qpClose">✕</button>
+          </div>
+        </div>
+
+        <div class="preview-coins" id="qpCoinPills"></div>
+        <div class="reason-box" id="qpReason"></div>
+        <div class="metrics" id="qpMetrics"></div>
+
+        <div class="chart-top">
+          <div class="chart-meta">
+            <span id="qpChartSub" class="muted tiny">Ładowanie świec…</span>
+          </div>
+          <div class="chart-controls-inline">
+            <select id="qpTfSel" class="tf-sel" title="Interwał wykresu">
+              <option value="1m">TF: 1 min</option>
+              <option value="5m">TF: 5 min</option>
+              <option value="15m">TF: 15 min</option>
+              <option value="1H">TF: 1 godz.</option>
+              <option value="4H">TF: 4 godz.</option>
+              <option value="1D">TF: 1 dzień</option>
+            </select>
+            <select id="qpCandleType" class="ha-sel" title="Rodzaj świec">
+              <option value="normal">Świece klasyczne</option>
+              <option value="ha">Heikin Ashi</option>
+            </select>
+            <button type="button" class="secondary icon-btn" id="qpZoomIn" title="Przybliż">+</button>
+            <button type="button" class="secondary icon-btn" id="qpZoomOut" title="Oddal">−</button>
+            <select id="qpZoom" title="Liczba świec na wykresie">
+              <option value="30">30 świec</option>
+              <option value="60">60 świec</option>
+              <option value="120">120 świec</option>
+              <option value="240" selected>240 świec</option>
+              <option value="500">500 świec</option>
+              <option value="1000">1000 świec</option>
+              <option value="ALL">Wszystkie</option>
+            </select>
+          </div>
+        </div>
+
+        <canvas id="qpChart" class="live-canvas" width="1100" height="440"></canvas>
+        <div class="chart-nav-bar">
+          <button type="button" class="secondary" id="qpStart">|◀ Start</button>
+          <button type="button" class="secondary" id="qpPrev">◀</button>
+          <input id="qpScroll" type="range" min="0" max="0" value="0" class="scroll-slider" aria-label="Przewijanie wykresu">
+          <button type="button" class="secondary" id="qpNext">▶</button>
+          <button type="button" class="secondary" id="qpLatest">Koniec ▶|</button>
+        </div>
+        <div class="legend-row">
+          <span class="leg"><i class="sw mint"></i>Szybka EMA / ST UP / MACD</span>
+          <span class="leg"><i class="sw red"></i>Wolna EMA / ST DOWN / Signal</span>
+          <span class="leg"><i class="ring-dot"></i>Dokładne przecięcie</span>
+          <span class="good">● B = LONG</span><span class="bad">● S = SHORT</span><span>⇄ = odwrócenie</span>
+          <span class="hover-info" id="qpHover">Najedź kursorem na wykres (kółko myszy = zoom)…</span>
+        </div>
+
+        <div class="table-wrap" style="margin-top:14px">
+          <table>
+            <thead>
+              <tr><th>Wejście</th><th>Strona</th><th>Nominał</th><th>Cena wej.</th><th>Wyjście</th><th>Cena wyj.</th><th>Powód</th><th>Brutto</th><th>Prowizja</th><th>Netto</th></tr>
+            </thead>
+            <tbody id="qpTradeRows"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- Quick single coin result -->
+      <article class="panel hidden" id="qSinglePanel">
+        <div class="panelhead">
+          <div>
+            <h3 id="qSingleTitle">Wynik testu</h3>
+            <p id="qSingleMeta"></p>
+          </div>
+          <div class="actions">
+            <button class="primary" id="qCopyDemo">→ Do Monitora (Demo)</button>
+            <button class="secondary" id="qCopyBack">→ Wykres w Backtestach</button>
+          </div>
+        </div>
+        <div class="metrics" id="qSingleMetrics"></div>
+        <p class="muted" id="qSingleCompare"></p>
+      </article>
+    </section>
+
+    <!-- =================== TAB 2: MONITOR (DEMO) =================== -->
+    <section id="monitor" class="tab">
+      <div class="headline">
+        <div>
+          <h2>Monitor rynku (Konto Demo)</h2>
+          <p id="monSubtitle">Maksymalnie 5 walut jednocześnie · podział kapitału na sloty · alerty dźwiękowe na żywo</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" id="monRefreshNow">↻ Odśwież teraz</button>
+          <button class="danger" id="monCloseAll">Zamknij pozycje DEMO</button>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <article><span>Kapitał Demo (Equity)</span><strong id="mEquity">—</strong><small id="mBalance">Saldo —</small></article>
+        <article><span>Wynik dzisiaj UTC</span><strong id="mDaily">—</strong><small id="mRealized">Zrealizowane —</small></article>
+        <article><span>Otwarte pozycje</span><strong id="mPosCount">0 / 5</strong><small id="mMargin">Depozyt —</small></article>
+        <article><span>Aktywna strategia</span><strong id="mStrat" class="small-strong">—</strong><small id="mStratSub">—</small></article>
+      </div>
+
+      <!-- Demo Configuration + Capital Split for 5 positions -->
+      <article class="panel">
+        <div class="panelhead">
+          <div>
+            <h3>Ustawienia konta Demo i podział kapitału</h3>
+            <p>Wybierz do 5 walut, wskaźnik i określ jak podzielić kapitał, aby otworzyć nawet 5 pozycji jednocześnie.</p>
+          </div>
+          <div class="actions">
+            <button class="secondary" id="mApplyHa1">HA 4/1.0 (1m)</button>
+            <button class="secondary" id="mApplyHa14">HA 4/1.4 (1m)</button>
+            <button class="secondary" id="mApplyEma9">EMA 9/21 (1m)</button>
+          </div>
+        </div>
+
+        <div class="coin-bar">
+          <label class="inline-label">Skanowane waluty (maks. 5):
+            <div class="add-coin">
+              <input id="mAddCoin" list="instrumentList" placeholder="Dodaj np. SOL">
+              <button type="button" class="secondary" id="mAddCoinBtn">+ Dodaj</button>
+            </div>
+          </label>
+          <div class="chips" id="mCoinChips"></div>
+        </div>
+
+        <div class="form-grid grid-5">
+          <label>Interwał skanera
+            <select id="mTf">
+              <option value="1m">1 min</option>
+              <option value="5m">5 min</option>
+              <option value="15m">15 min</option>
+              <option value="1H">1 godz.</option>
+              <option value="4H">4 godz.</option>
+              <option value="1D">1 dzień</option>
+            </select>
+          </label>
+          <label>Strategia
+            <select id="mModel">
+              <option value="ema">EMA — samo przecięcie</option>
+              <option value="ha_st">Heikin Ashi + Supertrend</option>
+              <option value="ha_ema">Heikin Ashi + EMA</option>
+              <option value="macd">MACD — przecięcie</option>
+              <option value="ema_adx">EMA + ADX</option>
+              <option value="ema_vwap">EMA + VWAP</option>
+              <option value="ema_trend">EMA + trend wyższego TF</option>
+            </select>
+          </label>
+          <label>Tryb ryzyka / wyjścia
+            <select id="mExit">
+              <option value="pure">Tylko przecięcia (bez SL/TP)</option>
+              <option value="cross_sl">Przecięcie + Stop Loss</option>
+              <option value="both">Przecięcie + SL / TP</option>
+              <option value="bracket">Tylko SL / TP</option>
+            </select>
+          </label>
+          <label>Dźwignia
+            <select id="mLev">
+              <option value="1">1×</option><option value="2">2×</option><option value="3">3×</option>
+              <option value="5">5×</option><option value="10">10×</option><option value="15">15×</option>
+              <option value="20">20×</option><option value="30">30×</option><option value="50">50×</option>
+            </select>
+          </label>
+          <label>Wielkość pozycji
+            <select id="mSizing">
+              <option value="margin_slot">Podział na sloty (do 5 pozycji!)</option>
+              <option value="leverage_compound">Procent składany (Saldo × % × dźw.)</option>
+              <option value="leverage_fixed">Stała (Kapitał × % × dźw.)</option>
+              <option value="risk_atr">Ryzyko % / Stop Loss</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-grid grid-6" id="mParamRow">
+          <label class="p-ema">EMA szybka <input id="mFast" type="number" min="2" max="100" value="9"></label>
+          <label class="p-ema">EMA wolna <input id="mSlow" type="number" min="3" max="200" value="21"></label>
+          <label class="p-st">HA Supertrend ATR <input id="mStAtr" type="number" min="1" max="50" value="4"></label>
+          <label class="p-st">HA Mnożnik <input id="mStMult" type="number" min="0.2" max="10" step="0.1" value="1.4"></label>
+          <label class="p-adx">Min. ADX <input id="mAdx" type="number" min="5" max="60" value="20"></label>
+          <label class="p-sl">Stop Loss (%) <input id="mStopPct" type="number" min="0.05" max="25" step="0.1" value="1"></label>
+          <label>Maks. pozycji <input id="mMaxPos" type="number" min="1" max="5" value="5"></label>
+          <label>Kapitał Demo (USD) <input id="mCapital" type="number" min="1" step="any" value="40000"></label>
+        </div>
+
+        <!-- DEDICATED 5-SLOT CAPITAL SPLIT PANEL -->
+        <div class="split-box" id="mSplitBox">
+          <div class="split-head">
+            <b>💰 Podział kapitału na max 5 pozycji</b>
+            <div class="segmented" id="mSplitModeToggle">
+              <button type="button" data-split="equal" class="active">Równy (Auto)</button>
+              <button type="button" data-split="fixed_pct">Własny % na poz.</button>
+              <button type="button" data-split="custom">Własny na każdą walutę</button>
+            </div>
+          </div>
+
+          <div id="mSplitFixedRow" class="chip-row hidden" style="margin:6px 0 8px">
+            <label class="inline-num">Udział na 1 pozycję (%): <input id="mSlotPctInput" type="number" min="1" max="100" value="20"></label>
+            <button type="button" data-sp="20">20% (5 poz.)</button>
+            <button type="button" data-sp="25">25% (4 poz.)</button>
+            <button type="button" data-sp="33">33% (3 poz.)</button>
+            <button type="button" data-sp="50">50% (2 poz.)</button>
+            <button type="button" data-sp="100">100% (1 poz.)</button>
+          </div>
+
+          <div class="split-slots" id="mSlotCards"></div>
+          <div class="split-bar" id="mSplitBar"></div>
+          <div class="split-summary" id="mSplitSummary"></div>
+        </div>
+
+        <div class="cushion-row" data-for="mMarginPct">
+          <label>Aktywna część / wjazd (%) <input id="mMarginPct" type="number" min="1" max="100" step="1" value="80"></label>
+          <div class="chip-row inline-chips">
+            <span>Poduszka (wjazd / rezerwa):</span>
+            <button type="button" data-pct="50">50 / 50</button>
+            <button type="button" data-pct="70">70 / 30</button>
+            <button type="button" data-pct="80" class="active">80 / 20</button>
+            <button type="button" data-pct="90">90 / 10</button>
+            <button type="button" data-pct="100">100% FULL</button>
+          </div>
+          <span class="cushion-info muted tiny" id="mCushionInfo"></span>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="mSaveBtn">Zapisz ustawienia Demo</button>
+          <button class="secondary" id="mStartNewBtn">▶ Nowa sesja Demo (reset salda i start)</button>
+        </div>
+      </article>
+
+      <!-- Live Sound Alerts Bar -->
+      <article class="panel alert-bar">
+        <div class="alert-bar-head">
+          <div>
+            <b>🔔 Alerty dźwiękowe na żywo</b>
+            <span class="muted tiny" id="alStatusText">Kliknij „Testuj dźwięk”, aby odblokować audio w przeglądarce.</span>
+          </div>
+          <div class="actions">
+            <button type="button" class="secondary" id="alTestBtn">🔊 Testuj dźwięk</button>
+            <button type="button" class="secondary" id="alTestCross">Test: zbliżenie</button>
+          </div>
+        </div>
+        <div class="check-pills alert-toggles">
+          <label><input type="checkbox" id="alMaster" checked> <b>Dźwięki WŁĄCZONE</b></label>
+          <label><input type="checkbox" id="alSoon" checked> Zaraz przecięcie</label>
+          <label><input type="checkbox" id="alTrade" checked> LONG / SHORT</label>
+          <label><input type="checkbox" id="alPnl" checked> Zysk / Strata</label>
+          <label><input type="checkbox" id="alVoice"> Lektor (PL)</label>
+          <label class="inline-num">Próg zbliżenia %: <input type="number" id="alProxPct" min="0.02" max="2" step="0.02" value="0.12"></label>
+        </div>
+      </article>
+
+      <!-- Live Interactive Chart -->
+      <article class="panel chart-panel">
+        <div class="chart-top">
+          <div class="chart-title-block">
+            <div class="coin-tabs" id="mChartCoinTabs"></div>
+            <div class="chart-meta">
+              <span id="mChartTitle" class="chart-symbol">BTC-USDT-SWAP</span>
+              <span id="mChartSignal" class="pill">WAIT</span>
+              <span id="mChartProx" class="pill">Do przecięcia: —</span>
+              <span id="mChartInfo" class="muted tiny">Ładowanie świec…</span>
+            </div>
+          </div>
+          <div class="chart-controls-inline">
+            <select id="mChartAnyCoin" title="Pokaż dowolną walutę"></select>
+            <select id="mChartTf" class="tf-sel" title="Interwał wykresu">
+              <option value="1m">TF: 1 min</option>
+              <option value="5m">TF: 5 min</option>
+              <option value="15m">TF: 15 min</option>
+              <option value="1H">TF: 1 godz.</option>
+              <option value="4H">TF: 4 godz.</option>
+              <option value="1D">TF: 1 dzień</option>
+            </select>
+            <select id="mCandleType" class="ha-sel" title="Rodzaj świec">
+              <option value="normal">Świece klasyczne</option>
+              <option value="ha">Heikin Ashi</option>
+            </select>
+            <button type="button" class="secondary icon-btn" id="mZoomIn" title="Przybliż">+</button>
+            <button type="button" class="secondary icon-btn" id="mZoomOut" title="Oddal">−</button>
+            <select id="mZoom" title="Liczba świec na wykresie">
+              <option value="30">30 świec</option>
+              <option value="60">60 świec</option>
+              <option value="120" selected>120 świec</option>
+              <option value="240">240 świec</option>
+              <option value="400">400 świec</option>
+            </select>
+          </div>
+        </div>
+        <canvas id="monChart" class="live-canvas" width="1100" height="440"></canvas>
+        <div class="chart-nav-bar">
+          <button type="button" class="secondary" id="mNavStart">|◀ Start</button>
+          <button type="button" class="secondary" id="mNavPrev">◀</button>
+          <input id="monScroll" type="range" min="0" max="0" value="0" class="scroll-slider" aria-label="Cofnij wykres">
+          <button type="button" class="secondary" id="mNavNext">▶</button>
+          <button type="button" class="secondary" id="mChartLatest">Teraz ▶|</button>
+        </div>
+        <div class="legend-row">
+          <span class="leg"><i class="sw mint"></i>Szybka EMA / Supertrend UP</span>
+          <span class="leg"><i class="sw red"></i>Wolna EMA / Supertrend DOWN</span>
+          <span class="leg"><i class="sw yellow"></i>VWAP</span>
+          <span class="leg"><i class="ring-dot"></i>Dokładne przecięcie</span>
+          <span class="good">● B = LONG</span><span class="bad">● S = SHORT</span><span>⇄ = odwrócenie</span>
+          <span class="hover-info" id="monHover">Najedź kursorem na wykres (kółko myszy = zoom, dwuklik = reset)</span>
+        </div>
+      </article>
+
+      <!-- Live Scanner & Open Demo Positions -->
+      <div class="split-2">
+        <article class="panel">
+          <div class="panelhead"><h3>Otwarte pozycje Demo</h3><span class="pill" id="mOpenBadge">0 / 5</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Waluta</th><th>Strona</th><th>Dźw.</th><th>Margin</th><th>Nominał</th><th>Wejście</th><th>Aktualna</th><th>PnL netto</th><th>Akcja</th></tr></thead>
+              <tbody id="mOpenRows"><tr><td colspan="9" class="empty">Brak otwartych pozycji Demo</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="panel">
+          <div class="panelhead"><h3>Skaner wybranych walut (maks. 5)</h3><span class="muted tiny" id="mScanTime">—</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Waluta</th><th>Cena</th><th>24h</th><th>Do przecięcia</th><th>Sygnał</th><th>Wykres</th></tr></thead>
+              <tbody id="mScanRows"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <article class="panel">
+        <div class="panelhead"><h3>Dziennik zdarzeń</h3><span class="muted tiny">Ostatnie decyzje silnika Demo</span></div>
+        <div id="mLogs" class="logs"></div>
+      </article>
+    </section>
+
+    <!-- =================== TAB 3: POZYCJE I HISTORIA =================== -->
+    <section id="positions" class="tab">
+      <div class="headline">
+        <div>
+          <h2>Pozycje i historia transakcji (Konto Demo)</h2>
+          <p>Pełny dziennik Twoich symulowanych transakcji — zapisywany lokalnie tylko w Twojej przeglądarce.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" id="pdExport">Eksport CSV</button>
+          <button class="danger" id="pdCloseAll">Zamknij wszystkie Demo</button>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <article><span>Kapitał Demo</span><strong id="pdEquity">—</strong></article>
+        <article><span>Otwarty PnL</span><strong id="pdUnreal">—</strong></article>
+        <article><span>Zrealizowane (netto)</span><strong id="pdRealized">—</strong><small id="pdGross">Brutto —</small></article>
+        <article><span>Zamknięte / Trafność</span><strong id="pdCount">—</strong><small id="pdWin">—</small></article>
+      </div>
+
+      <article class="panel">
+        <div class="panelhead"><h3>Otwarte pozycje Demo</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Waluta</th><th>Strona</th><th>Dźwignia</th><th>Margin</th><th>Kontrakty</th><th>Nominał</th><th>Wejście</th><th>Aktualna</th><th>PnL netto</th><th>Akcja</th></tr></thead>
+            <tbody id="pdOpenRows"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panelhead"><h3>Historia zamkniętych transakcji Demo</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Zamknięto</th><th>Waluta</th><th>Strona</th><th>Wejście</th><th>Wyjście</th><th>Powód</th><th>Brutto</th><th>Prowizja</th><th>Netto</th></tr></thead>
+            <tbody id="pdTradeRows"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- =================== TAB 4: AUTOTEST =================== -->
+    <section id="autotest" class="tab">
+      <div class="headline">
+        <div>
+          <h2>AutoTest · porównanie wielu walut i strategii</h2>
+          <p>Testuj równocześnie wybrane waluty, różne interwały i wszystkie 19 wskaźników z wbudowanym podglądem wykresu.</p>
+        </div>
+      </div>
+
+      <article class="panel">
+        <div class="chip-row">
+          <span>Koszyk walut:</span>
+          <button type="button" class="secondary" id="aBasketMix">Mix: BTC, ETH, SOL, XRP, DOGE, ADA</button>
+          <button type="button" class="secondary" id="aBasketTop">Top 3: BTC, ETH, SOL</button>
+          <button type="button" class="secondary" id="aBasketAlt">Tańsze: XRP, DOGE, ADA, SUI</button>
+        </div>
+        <div class="form-grid grid-4">
+          <label>Waluty (oddzielone przecinkiem, 1–12)
+            <input id="aCoins" value="BTC, ETH, SOL, XRP, DOGE, ADA">
+          </label>
+          <label>Kapitał na test (USD)
+            <input id="aCap" type="number" min="1" step="any" value="1000">
+          </label>
+          <label>Okres (1 – 1460 dni)
+            <input id="aDays" type="number" min="1" max="1460" value="7">
+          </label>
+          <label>Dźwignia
+            <select id="aLev">
+              <option value="1">1×</option><option value="3">3×</option><option value="5">5×</option>
+              <option value="10" selected>10×</option><option value="20">20×</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-grid grid-3">
+          <label>Tryb wyjścia
+            <select id="aExit">
+              <option value="pure" selected>Tylko przecięcia (bez SL/TP)</option>
+              <option value="cross_sl">Przecięcie + Stop Loss</option>
+              <option value="both">Przecięcie + SL / TP</option>
+            </select>
+          </label>
+          <label>Wielkość pozycji
+            <select id="aSizing">
+              <option value="leverage_compound" selected>Procent składany (Saldo × % × Dźwignia)</option>
+              <option value="leverage_fixed">Stała (Kapitał × % × Dźwignia)</option>
+              <option value="margin_slot">Podział na sloty (1/5 kapitału)</option>
+              <option value="risk_atr">Ryzyko % / SL</option>
+            </select>
+          </label>
+          <div>
+            <span class="label-text">Testowane interwały</span>
+            <div class="check-pills" id="aTfChecks">
+              <label><input type="checkbox" value="1m" checked> 1 min</label>
+              <label><input type="checkbox" value="5m" checked> 5 min</label>
+              <label><input type="checkbox" value="15m"> 15 min</label>
+              <label><input type="checkbox" value="1H"> 1 godz.</label>
+              <label><input type="checkbox" value="4H"> 4 godz.</label>
+              <label><input type="checkbox" value="1D"> 1 dzień</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="cushion-row" data-for="aMarginPct">
+          <label>Wjazd w pozycję (%) <input id="aMarginPct" type="number" min="1" max="100" step="1" value="80"></label>
+          <div class="chip-row inline-chips">
+            <span>Poduszka (wjazd / rezerwa):</span>
+            <button type="button" data-pct="50">50 / 50</button>
+            <button type="button" data-pct="70">70 / 30</button>
+            <button type="button" data-pct="80" class="active">80 / 20</button>
+            <button type="button" data-pct="90">90 / 10</button>
+            <button type="button" data-pct="100">100% FULL</button>
+          </div>
+          <span class="cushion-info muted tiny" id="aCushionInfo"></span>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="aStartBtn">▶ Uruchom AutoTest</button>
+          <button class="danger" id="aStopBtn" disabled>Zatrzymaj</button>
+          <span class="status-text" id="aStatus">Gotowy</span>
+        </div>
+        <div class="progress big-progress"><div id="aProgBar"></div></div>
+        <div id="aLog" class="muted tiny"></div>
+      </article>
+
+      <!-- Embedded Interactive Chart Preview right inside AutoTest -->
+      <article class="panel chart-panel hidden" id="atPreviewPanel">
+        <div class="panelhead">
+          <div>
+            <h3 id="atpTitle">Wykres strategii</h3>
+            <p id="atpMeta" class="muted tiny">—</p>
+          </div>
+          <div class="actions">
+            <button type="button" class="primary" id="atpCopyDemo">→ Do Demo</button>
+            <button type="button" class="secondary" id="atpCopyBack">→ Do Backtestów</button>
+            <button type="button" class="secondary" id="atpClose">✕</button>
+          </div>
+        </div>
+        <div class="chart-top">
+          <span id="atpSub" class="muted tiny">—</span>
+          <div class="chart-controls-inline">
+            <select id="atpTfSel" class="tf-sel" title="Interwał wykresu">
+              <option value="1m">TF: 1 min</option>
+              <option value="5m">TF: 5 min</option>
+              <option value="15m">TF: 15 min</option>
+              <option value="1H">TF: 1 godz.</option>
+              <option value="4H">TF: 4 godz.</option>
+              <option value="1D">TF: 1 dzień</option>
+            </select>
+            <select id="atpCandleType" class="ha-sel" title="Rodzaj świec">
+              <option value="normal">Świece klasyczne</option>
+              <option value="ha">Heikin Ashi</option>
+            </select>
+            <button type="button" class="secondary icon-btn" id="atpZoomIn" title="Przybliż">+</button>
+            <button type="button" class="secondary icon-btn" id="atpZoomOut" title="Oddal">−</button>
+            <select id="atpZoom">
+              <option value="30">30 świec</option>
+              <option value="60">60 świec</option>
+              <option value="120">120 świec</option>
+              <option value="240" selected>240 świec</option>
+              <option value="500">500 świec</option>
+              <option value="1000">1000 świec</option>
+              <option value="ALL">Wszystkie</option>
+            </select>
+          </div>
+        </div>
+        <canvas id="atpChart" class="live-canvas" width="1100" height="440"></canvas>
+        <div class="chart-nav-bar">
+          <button type="button" class="secondary" id="atpStart">|◀ Start</button>
+          <button type="button" class="secondary" id="atpPrev">◀</button>
+          <input id="atpScroll" type="range" min="0" max="0" value="0" class="scroll-slider">
+          <button type="button" class="secondary" id="atpNext">▶</button>
+          <button type="button" class="secondary" id="atpLatest">Koniec ▶|</button>
+        </div>
+        <div class="legend-row">
+          <span class="leg"><i class="sw mint"></i>Szybka EMA / ST UP / MACD</span>
+          <span class="leg"><i class="sw red"></i>Wolna EMA / ST DOWN / Signal</span>
+          <span class="leg"><i class="ring-dot"></i>Dokładne przecięcie</span>
+          <span class="good">● B = LONG</span><span class="bad">● S = SHORT</span><span>⇄ = odwrócenie</span>
+          <span class="hover-info" id="atpHover">Najedź kursorem na wykres…</span>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panelhead">
+          <h3>Wyniki i historia AutoTestu</h3>
+          <div class="actions">
+            <select id="aHistory"></select>
+            <button class="secondary" id="aExportCsv">Eksport CSV</button>
+          </div>
+        </div>
+        <div class="form-grid grid-3">
+          <label>Filtr waluty <select id="aFilterCoin"><option value="">Wszystkie</option></select></label>
+          <label>Filtr interwału <select id="aFilterTf"><option value="">Wszystkie</option></select></label>
+          <label>Szukaj strategii <input id="aSearch" placeholder="np. Heikin, 9/21, MACD"></label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waluta</th><th>TF</th><th>Strategia</th><th>Trans.</th><th>Trafność</th>
+                <th>Brutto USD</th><th>Prowizja</th><th>Netto USD</th><th>Zwrot</th><th>Max DD</th><th>Akcja</th>
+              </tr>
+            </thead>
+            <tbody id="aRows"><tr><td colspan="11" class="empty">Uruchom AutoTest, aby zobaczyć porównanie.</td></tr></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- =================== TAB 5: BACKTESTY =================== -->
+    <section id="backtest" class="tab">
+      <div class="headline">
+        <div>
+          <h2>Backtesty i interaktywny wykres</h2>
+          <p>Dokładna symulacja z zaznaczonymi przecięciami, zoomem, przełącznikiem Heikin Ashi i zmianą interwału na żywo.</p>
+        </div>
+      </div>
+
+      <article class="panel">
+        <div class="form-grid grid-5">
+          <label>Waluta <input id="bCoin" list="instrumentList" value="BTC-USDT-SWAP"></label>
+          <label>Interwał
+            <select id="bTf">
+              <option value="1m" selected>1 min</option><option value="5m">5 min</option>
+              <option value="15m">15 min</option><option value="1H">1 godz.</option>
+              <option value="4H">4 godz.</option><option value="1D">1 dzień</option>
+            </select>
+          </label>
+          <label>Kapitał (USD) <input id="bCap" type="number" min="1" step="any" value="40000"></label>
+          <label>Okres (dni, 1–1460) <input id="bDays" type="number" min="1" max="1460" value="3"></label>
+          <label>Dźwignia
+            <select id="bLev">
+              <option value="1">1×</option><option value="2">2×</option><option value="3">3×</option>
+              <option value="5">5×</option><option value="10" selected>10×</option><option value="15">15×</option>
+              <option value="20">20×</option><option value="30">30×</option><option value="50">50×</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-grid grid-5">
+          <label>Strategia
+            <select id="bModel">
+              <option value="ema">EMA — samo przecięcie</option>
+              <option value="ha_st">Heikin Ashi + Supertrend</option>
+              <option value="ha_ema">Heikin Ashi + EMA</option>
+              <option value="macd">MACD — przecięcie</option>
+              <option value="ema_adx">EMA + ADX</option>
+              <option value="ema_vwap">EMA + VWAP</option>
+              <option value="ema_trend">EMA + trend wyższego TF</option>
+            </select>
+          </label>
+          <label>EMA szybka / wolna
+            <div class="pair-input">
+              <input id="bFast" type="number" min="2" max="100" value="9">
+              <input id="bSlow" type="number" min="3" max="200" value="21">
+            </div>
+          </label>
+          <label>HA ST (ATR / mnożnik)
+            <div class="pair-input">
+              <input id="bStAtr" type="number" min="1" max="50" value="4">
+              <input id="bStMult" type="number" min="0.2" max="10" step="0.1" value="1.4">
+            </div>
+          </label>
+          <label>Tryb wyjścia
+            <select id="bExit">
+              <option value="pure" selected>Tylko przecięcia (bez SL/TP)</option>
+              <option value="cross_sl">Przecięcie + Stop Loss</option>
+              <option value="both">Przecięcie + SL / TP</option>
+              <option value="bracket">Tylko SL / TP</option>
+            </select>
+          </label>
+          <label>Wielkość pozycji
+            <select id="bSizing">
+              <option value="leverage_compound" selected>Procent składany (Saldo × % × Dźwignia)</option>
+              <option value="leverage_fixed">Stała (Kapitał × % × Dźwignia)</option>
+              <option value="margin_slot">Podział na sloty (1/5 kapitału)</option>
+              <option value="risk_atr">Ryzyko % / SL</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="cushion-row" data-for="bMarginPct">
+          <label>Wjazd w pozycję (%) <input id="bMarginPct" type="number" min="1" max="100" step="1" value="80"></label>
+          <div class="chip-row inline-chips">
+            <span>Poduszka (wjazd / rezerwa):</span>
+            <button type="button" data-pct="50">50 / 50</button>
+            <button type="button" data-pct="70">70 / 30</button>
+            <button type="button" data-pct="80" class="active">80 / 20</button>
+            <button type="button" data-pct="90">90 / 10</button>
+            <button type="button" data-pct="100">100% FULL</button>
+          </div>
+          <span class="cushion-info muted tiny" id="bCushionInfo"></span>
+        </div>
+        <div class="actions">
+          <button class="primary" id="bRunBtn">▶ Uruchom backtest</button>
+          <button class="secondary" id="bPresetHa1">HA 4/1.0</button>
+          <button class="secondary" id="bPresetHa14">HA 4/1.4</button>
+          <button class="secondary" id="bPresetEma9">EMA 9/21</button>
+          <button class="secondary" id="bCopyDemo">→ Do Demo</button>
+          <span class="status-text" id="bStatus">Gotowy</span>
+        </div>
+        <div class="progress big-progress"><div id="bProgBar"></div></div>
+      </article>
+
+      <div id="bResults"></div>
+
+      <article class="panel">
+        <div class="panelhead"><h3>Historia zapisanych backtestów</h3><span class="pill" id="bHistCount">0</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Uruchomiono</th><th>Waluta</th><th>TF</th><th>Strategia</th><th>Dźw.</th><th>Trans.</th><th>Brutto</th><th>Netto</th><th>Zwrot</th><th>Otwórz</th></tr></thead>
+            <tbody id="bHistRows"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- =================== TAB 6: DOKUMENTACJA =================== -->
+    <section id="docs" class="tab">
+      <div class="headline">
+        <div>
+          <h2>Dokumentacja · jak korzystać z OKX Futures Lab</h2>
+          <p>Kompletny przewodnik dla każdego użytkownika: wykresy, wskaźniki, podział kapitału na 5 pozycji i prywatność danych.</p>
+        </div>
+      </div>
+
+      <div class="doc-callout">
+        <b>🔒 Twoje dane są w 100% osobne i prywatne:</b> wszystko (saldo Demo, otwarte pozycje, strategia, testy, historia backtestów i AutoTestu) zapisuje się wyłącznie w pamięci <b>Twojej przeglądarki</b> (<code>localStorage</code> + <code>IndexedDB</code>). Jeśli Twój wujek lub ktokolwiek inny otworzy tę stronę na swoim komputerze lub telefonie, będzie miał <b>zupełnie własne dane</b> — nic się nie miesza!
+      </div>
+
+      <div class="doc-toc">
+        <a href="#doc-start">1. Szybki start</a>
+        <a href="#doc-charts">2. Wykresy i Heikin Ashi</a>
+        <a href="#doc-split">3. Podział na 5 pozycji</a>
+        <a href="#doc-ind">4. Wskaźniki i strategie</a>
+        <a href="#doc-tabs">5. Opis zakładek</a>
+        <a href="#doc-faq">6. FAQ i kopia danych</a>
+      </div>
+
+      <div class="doc-grid">
+        <article class="panel doc-card" id="doc-start">
+          <h3>1. Szybki start w 4 krokach</h3>
+          <ol>
+            <li>Wejdź w <b>▶ Szybki test</b>, wybierz okres (np. 3 lub 7 dni), dźwignię oraz interwały i kliknij <b>„Ustaw najlepszy filtr”</b>.</li>
+            <li>Kliknij dowolny wiersz w rankingu — poniżej pojawi się <b>interaktywny wykres</b> z dokładnymi przecięciami, wyjaśnieniem wyniku i listą transakcji.</li>
+            <li>Kliknij przycisk <b>„Demo”</b> przy najlepszej strategii, aby wysłać ją do zakładki <b>Monitor (Demo)</b>.</li>
+            <li>W <b>Monitor (Demo)</b> ustaw <b>Podział kapitału na max 5 pozycji</b>, kliknij <b>„Zapisz ustawienia Demo”</b>, a następnie w lewym menu włącz <b>„Włącz auto DEMO”</b>.</li>
+          </ol>
+          <p class="muted tiny">Aplikacja łączy się bezpośrednio z publicznym API OKX. Nie wymaga konta na giełdzie, kluczy API ani instalacji.</p>
+        </article>
+
+        <article class="panel doc-card" id="doc-charts">
+          <h3>2. Jak obsługiwać wykresy?</h3>
+          <p>Te same ulepszone narzędzia działają na <b>każdym wykresie</b> (Szybki test, Monitor Demo, AutoTest, Backtesty):</p>
+          <ul>
+            <li><b>Przybliżanie / oddalanie:</b> przyciski <code>+</code> / <code>−</code>, <b>kółko myszy</b> (przybliża w punkcie kursora), lista liczby świec (30–1000 / Wszystkie) lub gest <b>pinch</b> na telefonie.</li>
+            <li><b>Przesuwanie:</b> złap wykres myszą/palcem i przesuń w lewo/prawo lub użyj paska przewijania i przycisków <code>|◀</code> / <code>▶|</code>.</li>
+            <li><b>Świece Heikin Ashi:</b> przełącznik <code>Świece klasyczne / Heikin Ashi</code> działa od razu dla <b>każdej</b> strategii (nawet EMA i MACD).</li>
+            <li><b>Zmiana interwału (TF):</b> lista <code>1m / 5m / 15m / 1H / 4H / 1D</code> nad wykresem pozwala od razu podejrzeć wykres i przecięcia na innym interwale.</li>
+            <li><b>Dokładne przecięcie i odległość:</b> małe świecące kółko pokazuje dokładny punkt przecięcia linii. Po najechaniu kursorem widać <code>Δ: X.XXX%</code> — im bliżej <code>0.000%</code>, tym bliżej kolejnego przecięcia!</li>
+            <li><b>Reset zoomu:</b> podwójne kliknięcie w wykres.</li>
+          </ul>
+        </article>
+
+        <article class="panel doc-card" id="doc-split">
+          <h3>3. Podział kapitału na max 5 pozycji</h3>
+          <p>Aby konto Demo mogło otworzyć <b>wszystkie 5 pozycji jednocześnie</b> (zamiast pakować 100% kapitału w pierwszą monetę), wybierz w Monitorze tryb <b>„Podział na sloty”</b>:</p>
+          <ul>
+            <li><b>Równy (Auto):</b> kapitał dzielony równo na liczbę slotów (np. 5 pozycji = po <b>20%</b> każdej).</li>
+            <li><b>Własny % na pozycję:</b> wybierz gotowy przycisk (<code>20%</code>, <code>25%</code>, <code>33%</code>, <code>50%</code>, <code>100%</code>) lub wpisz dowolną wartość.</li>
+            <li><b>Własny na każdą walutę:</b> przypisz indywidualny procent każdej z 5 walut (np. BTC 30%, ETH 25%, SOL 20%, XRP 15%, DOGE 10%).</li>
+          </ul>
+          <h4>Przykład z poduszką 80 / 20</h4>
+          <p>Kapitał <b>40 000 USD</b> · poduszka <b>80%</b> (pracuje 32 000 USD, rezerwa 8 000 USD) · <b>5 pozycji po równo (20%)</b> · dźwignia <b>10×</b>:</p>
+          <p><code>1 slot = 32 000 × 20% = 6 400 USD margin (nominał 64 000 USD)</code>. Wszystkich 5 pozycji mieści się naraz!</p>
+        </article>
+
+        <article class="panel doc-card" id="doc-ind">
+          <h3>4. Wskaźniki i strategie (19 presetów)</h3>
+          <table>
+            <thead><tr><th>Rodzina</th><th>Presety</th><th>Reguła sygnału</th></tr></thead>
+            <tbody>
+              <tr><td><b>EMA</b></td><td>5/10, 9/21, 12/26, 20/50, 34/89, 50/200</td><td>Przecięcie szybkiej i wolnej średniej EMA</td></tr>
+              <tr><td><b>HA + Supertrend</b></td><td>4/1.0, 4/1.4, 10/2.0, 10/3.0</td><td>Zmiana kierunku Supertrend na świecach Heikin Ashi</td></tr>
+              <tr><td><b>HA + EMA</b></td><td>9/21, 21/50</td><td>Przecięcie EMA liczone na Heikin Ashi</td></tr>
+              <tr><td><b>MACD</b></td><td>12/26/9, 5/13/5</td><td>Przecięcie linii MACD z linią Signal</td></tr>
+              <tr><td><b>EMA + ADX</b></td><td>9/21 (20), 20/50 (25)</td><td>EMA tylko przy silnym trendzie (ADX ≥ próg)</td></tr>
+              <tr><td><b>EMA + VWAP</b></td><td>9/21, 20/50</td><td>LONG nad VWAP, SHORT pod VWAP</td></tr>
+              <tr><td><b>EMA + Trend HTF</b></td><td>9/21</td><td>EMA zgodne z trendem wyższego interwału</td></tr>
+            </tbody>
+          </table>
+          <h4>Tryby wyjścia</h4>
+          <p><b>Tylko przecięcia</b> — pozycja odwracana wyłącznie na przeciwnym przecięciu (bez Stop Lossów). Pozostałe tryby dokładają SL lub SL/TP.</p>
+        </article>
+
+        <article class="panel doc-card" id="doc-tabs">
+          <h3>5. Opis wszystkich zakładek</h3>
+          <ul>
+            <li><b>▶ Szybki test:</b> automatyczny ranking 6 walut × 19 strategii + szybki test 1 waluty + interaktywny wykres z wyjaśnieniem „dlaczego wygrała”.</li>
+            <li><b>◈ Monitor (Demo):</b> skaner na żywo (do 5 walut), podział kapitału na sloty, alerty dźwiękowe (i lektor PL) oraz wykres live.</li>
+            <li><b>▤ Pozycje i historia:</b> podgląd otwartych pozycji Demo, zamkniętych transakcji i eksport do CSV.</li>
+            <li><b>⚡ AutoTest:</b> masowe porównanie do 12 własnych walut, filtry, historia, eksport CSV oraz wykres bezpośrednio w tej zakładce.</li>
+            <li><b>◉ Backtesty:</b> test wybranej waluty od 1 dnia do 4 lat (limit 26 000 świec), krzywa kapitału i pełna tabela transakcji.</li>
+          </ul>
+        </article>
+
+        <article class="panel doc-card" id="doc-faq">
+          <h3>6. FAQ, kopia zapasowa i ważne uwagi</h3>
+          <ul>
+            <li><b>Czy po zamknięciu i ponownym otwarciu strony dane zostają?</b> Tak — zapisują się automatycznie w przeglądarce.</li>
+            <li><b>Czy automat Demo działa przy zamkniętej karcie?</b> Nie — to strona bez serwera, więc silnik Demo działa, gdy karta jest otwarta. Po powrocie wznawia pracę i zachowuje otwarte pozycje.</li>
+            <li><b>Jak przenieść testy na inny komputer?</b> W lewym menu w sekcji <i>Twój profil lokalny</i> kliknij <b>Eksport</b>, aby pobrać plik JSON. Na drugim urządzeniu kliknij <b>Import</b>.</li>
+            <li><b>Dlaczego wynik Netto jest niższy od Brutto?</b> Symulacja uczciwie odejmuje prowizję giełdową (domyślnie <code>0.05%</code> na wejście i wyjście) oraz poślizg (<code>0.02%</code>).</li>
+            <li><b>Limity świec:</b> do <code>26 000</code> świec na test (np. 1m ≈ 18 dni, 5m ≈ 90 dni, 15m ≈ 270 dni, 1H ≈ 2+ lata, 4H/1D = pełne 4 lata).</li>
+          </ul>
+          <div class="doc-warn">
+            <b>Uwaga:</b> Narzędzie służy wyłącznie do edukacji, testów i symulacji na wirtualnym kapitale Demo. Nie stanowi porady inwestycyjnej i nie gwarantuje przyszłych wyników.
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+</div>
+
+<datalist id="instrumentList"></datalist>
+<script src="./js/strategy.js"></script>
+<script src="./js/storage.js"></script>
+<script src="./js/okx-api.js"></script>
+<script src="./js/charts.js"></script>
+<script src="./js/engine.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>
