@@ -31,6 +31,7 @@
     <button class="nav" data-tab="positions">▤ Pozycje i historia</button>
     <button class="nav" data-tab="autotest">⚡ AutoTest</button>
     <button class="nav" data-tab="backtest">◉ Backtesty</button>
+    <button class="nav" data-tab="guide">❓ Jak to działa</button>
     <button class="nav" data-tab="docs">📘 Dokumentacja</button>
 
     <div class="sidehead">STEROWANIE</div>
@@ -910,7 +911,242 @@
       </article>
     </section>
 
-    <!-- =================== TAB 6: DOKUMENTACJA =================== -->
+    <!-- =================== TAB 6: JAK TO DZIAŁA =================== -->
+    <section id="guide" class="tab">
+      <div class="headline">
+        <div>
+          <h2>❓ Jak to działa — przewodnik przycisk po przycisku</h2>
+          <p>Wyjaśnienie prostym językiem: o co chodzi w aplikacji, co robi każdy przycisk i jak zapisać swoje dane, żeby po powrocie wszystko było na miejscu.</p>
+        </div>
+      </div>
+
+      <div class="guide-search-wrap">
+        <span style="font-size:13px;font-weight:700;color:var(--mint)">🔎 Szukaj przycisku lub pojęcia:</span>
+        <input id="guideSearch" placeholder="np. Eksport, Heikin Ashi, Poduszka, Sloty, AutoTest, Zapisz, LONG, Dźwignia…">
+        <button type="button" class="secondary" id="guideSearchClear">Wyczyść</button>
+        <span class="muted tiny" id="guideSearchInfo"></span>
+      </div>
+
+      <div class="doc-toc">
+        <a href="#g-about">O co tu chodzi?</a>
+        <a href="#g-save">💾 Jak zapisywać dane?</a>
+        <a href="#g-glossary">Słownik pojęć</a>
+        <a href="#g-sidebar">Pasek górny i lewe menu</a>
+        <a href="#g-quick">▶ Szybki test</a>
+        <a href="#g-monitor">◈ Monitor (Demo)</a>
+        <a href="#g-positions">▤ Pozycje i historia</a>
+        <a href="#g-autotest">⚡ AutoTest</a>
+        <a href="#g-backtest">◉ Backtesty</a>
+        <a href="#g-charts">📈 Obsługa wykresów</a>
+      </div>
+
+      <!-- 1. O co tu chodzi -->
+      <article class="panel guide-section" id="g-about">
+        <h3>1. O co w ogóle chodzi w tej stronie?</h3>
+        <p class="guide-sub">Krótkie wyjaśnienie bez trudnych słów.</p>
+        <div class="doc-callout" style="margin-bottom:12px">
+          <b>OKX Futures Lab</b> to bezpieczny <b>symulator do testowania strategii na kryptowalutach</b> (BTC, ETH, SOL, XRP, DOGE i inne z giełdy OKX).
+          Ceny są <b>prawdziwe i na żywo</b>, ale pieniądze są <b>wirtualne (Demo)</b> — nie możesz tu nic stracić, nie potrzebujesz konta na giełdzie ani żadnych haseł czy kluczy API.
+        </div>
+        <div class="guide-steps">
+          <div class="guide-step"><span class="step-num">1</span><b>Sprawdź co działa</b><span>W <b>Szybki test</b> przetestuj różne wskaźniki na prawdziwej historii z OKX i zobacz, który zarabiał, a który tracił.</span></div>
+          <div class="guide-step"><span class="step-num">2</span><b>Obejrzyj wykres</b><span>Kliknij wiersz w tabeli, włącz <b>Heikin Ashi</b>, przybliż kółkiem myszy i zobacz dokładnie, gdzie linie się przecięły.</span></div>
+          <div class="guide-step"><span class="step-num">3</span><b>Podziel kapitał</b><span>Przejdź do <b>Monitor (Demo)</b> i ustaw podział kapitału na maks. 5 walut (np. po 20% na każdą), potem kliknij <b>Zapisz ustawienia Demo</b>.</span></div>
+          <div class="guide-step"><span class="step-num">4</span><b>Obserwuj na żywo</b><span>Kliknij <b>Włącz auto DEMO</b> w lewym menu — strona będzie sama symulować kupno/sprzedaż przy przecięciach i zapisywać wyniki.</span></div>
+        </div>
+      </article>
+
+      <!-- 2. JAK ZAPISYWAĆ DANE -->
+      <article class="panel guide-section" id="g-save">
+        <h3>2. 💾 Jak zapisywać swoje dane, żeby po powrocie wszystko było widoczne?</h3>
+        <p class="guide-sub">Najważniejsza sekcja — przeczytaj, żeby nigdy nie stracić swoich testów i ustawień!</p>
+
+        <div class="guide-save-grid">
+          <div class="guide-save-box ok">
+            <h4>✅ Zapis automatyczny (nie musisz nic ekstra klikać)</h4>
+            <p>Strona <b>sama automatycznie zapisuje Twoje dane</b> w pamięci Twojej przeglądarki (<code>localStorage</code> + <code>IndexedDB</code>):</p>
+            <ul>
+              <li>saldo wirtualnego konta Demo i wszystkie otwarte pozycje,</li>
+              <li>całą historię zamkniętych transakcji Demo,</li>
+              <li>wszystkie wyniki z <b>Backtesty</b> (razem ze świecami na wykresie),</li>
+              <li>wszystkie rankingi z <b>Szybki test</b> i <b>AutoTest</b>,</li>
+              <li>Twoją nazwę profilu lokalnego oraz ustawienia alertów dźwiękowych.</li>
+            </ul>
+            <p><b>Wyjątek:</b> kiedy zmieniasz ustawienia w <b>Monitor (Demo)</b> (waluty, interwał, dźwignię, podział na 5 slotów, poduszkę), <b>musisz kliknąć przycisk „Zapisz ustawienia Demo”</b> — inaczej zmiany nie zapiszą się po odświeżeniu!</p>
+          </div>
+
+          <div class="guide-save-box info">
+            <h4>💿 Jak zapisać kopię zapasową na dysku (zalecane!)</h4>
+            <p>Chcesz mieć 100% pewności, że nic nie zginie, albo chcesz przenieść swoje testy na drugi komputer/telefon?</p>
+            <ol>
+              <li>Spójrz na <b>lewe menu</b> → sekcja <b>„TWÓJ PROFIL LOKALNY”</b>.</li>
+              <li>Wpisz swoje imię (np. <code>Norbert</code> albo <code>Wujek</code>) — ułatwi to rozpoznanie kopii.</li>
+              <li>Kliknij przycisk <b>„Eksport”</b> → przeglądarka pobierze plik <code>okx-futures-lab-backup-….json</code> (np. do folderu <i>Pobrane</i>).</li>
+              <li>Gdy chcesz wczytać swoje dane z powrotem (lub na innym urządzeniu): kliknij <b>„Import”</b> i wybierz ten pobrany plik <code>.json</code>. Po chwili zobaczysz wszystkie swoje testy, saldo i pozycje!</li>
+            </ol>
+          </div>
+
+          <div class="guide-save-box warn">
+            <h4>⚠ Kiedy dane mogą „zniknąć”? (ważne!)</h4>
+            <ul>
+              <li>Gdy otworzysz stronę w <b>trybie prywatnym / Incognito</b> — po zamknięciu okna przeglądarka sama wszystko usuwa.</li>
+              <li>Gdy użyjesz <b>innej przeglądarki</b> (np. testowałeś w Chrome, a potem wszedłeś przez Edge lub Safari) — każda przeglądarka ma osobną pamięć.</li>
+              <li>Gdy wejdziesz z <b>innego urządzenia</b> (np. komputer vs telefon) — aby mieć te same dane, użyj <b>Eksport</b> → <b>Import</b>.</li>
+              <li>Gdy wyczyścisz <b>dane witryn / pliki cookie</b> w ustawieniach przeglądarki.</li>
+              <li>Gdy korzystasz z automatycznego handlu Demo: automat działa <b>tylko wtedy, gdy karta ze stroną jest otwarta</b>. Po ponownym otwarciu strony wszystkie pozycje wracają, ale w czasie gdy komputer był wyłączony, nic się nie otwierało.</li>
+            </ul>
+          </div>
+
+          <div class="guide-save-box bad">
+            <h4>🚫 Osobne dane dla Ciebie i innych + czego nie klikać</h4>
+            <ul>
+              <li><b>Nic się nie miesza!</b> Jeśli Ty wejdziesz u siebie, a wujek u siebie (inny komputer, telefon, inne IP), każdy z Was widzi <b>wyłącznie własne testy, saldo i pozycje</b>. Żadna osoba nie ma podglądu do danych drugiej osoby.</li>
+              <li><b>Uwaga na czerwony przycisk „Reset moich danych”:</b> usuwa on WSZYSTKIE Twoje zapisane dane w tej przeglądarce (saldo Demo, historię, backtesty i AutoTesty). Klikaj tylko wtedy, gdy naprawdę chcesz zacząć od czystego zera!</li>
+              <li><b>Uwaga na „Nowa sesja Demo”:</b> resetuje saldo i historię transakcji Demo (backtesty i AutoTesty zostają bez zmian).</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. Słownik pojęć -->
+      <article class="panel guide-section" id="g-glossary">
+        <h3>3. Słownik pojęć (prosto i konkretnie)</h3>
+        <p class="guide-sub">Żeby każda liczba i nazwa była od razu zrozumiała.</p>
+        <div class="guide-list">
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">LONG (B / Kupno)</span><p>Zakład, że cena <b>pójdzie w górę</b>. Zarabiasz, gdy wykres rośnie; tracisz, gdy spada.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag danger-tag">SHORT (S / Sprzedaż)</span><p>Zakład, że cena <b>pójdzie w dół</b>. Zarabiasz, gdy wykres spada; tracisz, gdy rośnie.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Przecięcie (Cross)</span><p>Moment, gdy szybka linia (zielona) przebija wolną linię (czerwoną). Przebicie w górę = sygnał <b>LONG</b>. Przebicie w dół = sygnał <b>SHORT</b>.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag warn-tag">Heikin Ashi (HA)</span><p>Wygładzone świece, które redukują „szum” i łatwiej pokazują, czy trwa trend wzrostowy (seria zielonych świec), czy spadkowy (seria czerwonych). Przełącznik działa na każdym wykresie.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Interwał (TF: 1m – 1D)</span><p>Ile czasu trwa jedna świeca: <code>1m</code> = 1 minuta (bardzo dużo sygnałów i prowizji), <code>5m</code> = 5 min, <code>15m</code> = 15 min, <code>1H</code> = 1 godzina, <code>4H</code> = 4 godziny, <code>1D</code> = 1 dzień.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Dźwignia (1× – 50×)</span><p>Mnożnik wielkości pozycji. Przy <b>10×</b> i depozycie <code>1 000 USD</code> otwierasz pozycję o wartości <code>10 000 USD</code>. Zysk i strata rosną wtedy 10× szybciej — wyższa dźwignia = większe ryzyko!</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Margin vs Nominał</span><p><b>Margin (depozyt)</b> to Twoje własne pieniądze „zamrożone” w pozycji. <b>Nominał</b> to całkowita wartość pozycji po pomnożeniu przez dźwignię (<code>Margin × Dźwignia = Nominał</code>).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Poduszka (wjazd / rezerwa)</span><p>Np. <code>80 / 20</code> znaczy: maksymalnie <b>80%</b> salda pracuje w pozycjach, a <b>20%</b> leży bezpiecznie jako rezerwa na wypadek strat i prowizji. <code>100% FULL</code> = wszystko wchodzi w pozycje.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Wynik Brutto vs Netto</span><p><b>Brutto</b> = sam wynik ruchu ceny (bez opłat). <b>Netto</b> = wynik prawdziwy po odjęciu prowizji giełdowych (domyślnie <code>0.05%</code> na wejście i <code>0.05%</code> na wyjście) oraz poślizgu (<code>0.02%</code>).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Max DD (Obsunięcie)</span><p>Największy spadek kapitału od szczytu do dołka w trakcie testu. Im niższe Max DD (np. 10% zamiast 60%), tym spokojniejsza i bezpieczniejsza strategia.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Trafność (%) &amp; Profit Factor</span><p><b>Trafność</b> = jaki procent transakcji zakończył się zyskiem. <b>Profit Factor</b> = suma zysków podzielona przez sumę strat (powyżej <code>1.00</code> oznacza, że strategia jest na plusie).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Sloty (do 5 pozycji)</span><p>Podział kapitału na części, żeby pierwsza otwarta waluta nie zjadła całego salda i żeby dało się otworzyć jednocześnie nawet <b>5 różnych pozycji</b> (np. BTC, ETH, SOL, XRP, DOGE po 20%).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Stop Loss / Take Profit</span><p><b>Stop Loss (SL)</b> = automatyczne cięcie straty przy określonym spadku. <b>Take Profit (TP)</b> = automatyczne zabranie zysku. W trybie <b>Tylko przecięcia</b> oba są wyłączone.</p></div>
+        </div>
+      </article>
+
+      <!-- 4. Pasek górny i lewe menu -->
+      <article class="panel guide-section" id="g-sidebar">
+        <h3>4. Pasek górny i lewe menu (zawsze widoczne)</h3>
+        <p class="guide-sub">Sterowanie całą stroną, skanerem i zapisywaniem kopii danych.</p>
+        <div class="guide-list">
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">🔒 Dane lokalne: …</span><p>Wskaźnik w prawym górnym rogu pokazujący nazwę Twojego profilu lokalnego. Przypomina, że dane są zapisane <b>tylko w Twojej przeglądarce</b>. Kliknięcie przenosi do tej zakładki (Jak to działa).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">DEMO: OFF / AUTO ON</span><p>Pokazuje, czy automatyczny handel na wirtualnym koncie Demo jest aktualnie wyłączony czy aktywny.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">OKX: Połączono</span><p>Status połączenia z publicznymi cenami giełdy OKX. Zielony = aktualne ceny działają.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Wstrzymaj skan / Wznów skan</span><p>Zatrzymuje lub wznawia odświeżanie sygnałów w tle (przydatne, gdy chcesz na chwilę zatrzymać sprawdzanie nowych wejść).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">Włącz auto DEMO / Wyłącz auto DEMO</span><p>Główny włącznik automatycznego otwierania i zamykania wirtualnych pozycji w <b>Monitor (Demo)</b>. Gdy jest <b>ON</b>, przy każdym nowym przecięciu na wybranych walutach strona sama otwiera/odwraca pozycję (dopóki karta jest otwarta).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Pole „Twoja nazwa”</span><p>Opcjonalny podpis Twojej przeglądarki (np. <code>Norbert</code> lub <code>Wujek</code>). Zapisuje się automatycznie i trafia do nazwy pliku przy eksporcie kopii.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">Eksport</span><p>Pobiera na komputer/telefon plik kopii zapasowej <code>.json</code> ze wszystkimi Twoimi danymi: ustawieniami, saldem Demo, pozycjami, historią, backtestami i wynikami AutoTestu.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Import</span><p>Wczytuje wcześniej zapisany plik <code>.json</code> i odtwarza wszystkie Twoje dane (np. po zmianie przeglądarki, komputera albo po czyszczeniu danych).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag danger-tag">Reset moich danych</span><p><b>Uwaga — nieodwracalne!</b> Kasuje wszystko zapisane w tej przeglądarce i przywraca stronę do stanu początkowego. Najpierw pojawi się okienko potwierdzenia.</p></div>
+        </div>
+      </article>
+
+      <!-- 5. Zakładka Szybki test -->
+      <article class="panel guide-section" id="g-quick">
+        <h3>5. Zakładka ▶ Szybki test</h3>
+        <p class="guide-sub">Służy do błyskawicznego sprawdzenia, który wskaźnik i jaki interwał najlepiej radzą sobie na prawdziwej historii OKX.</p>
+        <div class="guide-list">
+          <div class="guide-item"><span class="guide-btn-tag">Waluta / Kapitał / Okres / Interwał</span><p>Parametry do testu jednej waluty (przycisk <b>Testuj wybraną walutę</b>). Okres możesz wybrać ręcznie od <code>1</code> do <code>1460</code> dni albo szybkim przyciskiem (<code>1 dzień</code> … <code>4 lata</code>).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Dźwignia / Wielkość pozycji</span><p>Określa, jak duża będzie każda pozycja w teście: <b>Procent składany</b> (rośnie/maleje razem z saldem), <b>Stała</b> (zawsze od kapitału startowego), <b>Podział na sloty (1/5)</b> lub <b>Ryzyko % / SL</b>.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Zasada wejścia i wyjścia</span><p><b>Tylko przecięcia</b> (bez Stop Lossów — odwracanie na przeciwnym przecięciu), <b>Przecięcie + Stop Loss</b>, <b>Przecięcie + SL / TP</b> albo <b>Tylko SL / TP</b>.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Wybrany wskaźnik</span><p>Lista wszystkich 19 strategii (EMA, Heikin Ashi + Supertrend, Heikin Ashi + EMA, MACD, ADX, VWAP, Trend HTF) używana przy teście jednej waluty.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Poduszka (50/50 … 100% FULL)</span><p>Szybki wybór, jaki procent kapitału wchodzi w pozycję, a jaki zostaje jako bezpieczna rezerwa. Obok od razu widać kwoty w USD.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Tylko 1 min / 1m+5m+15m / 15m+1H+4H</span><p>Skróty zaznaczające gotowy zestaw interwałów do zbiorczego testu „najlepszy filtr”.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">⚡ Ustaw najlepszy filtr</span><p>Uruchamia duży, prawdziwy test: <b>6 walut (BTC, ETH, SOL, XRP, DOGE, ADA) × zaznaczone interwały × 19 strategii</b>. Na końcu pokazuje pełny ranking liderów. Zapisuje się automatycznie!</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">▶ Testuj wybraną walutę</span><p>Testuje tylko jedną walutę i jeden wskaźnik wpisane wyżej. Wynik od razu zapisuje się w historii <b>Backtesty</b>.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag danger-tag">Zatrzymaj</span><p>Przerywa trwający test wielorynkowy w bezpiecznym momencie.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Najlepsze ogólnie / wg interwałów</span><p>Przełącza widok rankingu: albo jedna wspólna tabela, albo wyniki pogrupowane osobno dla <code>1m</code>, <code>5m</code>, <code>15m</code> itd.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Sortuj / kliknij nagłówek kolumny</span><p>Sortuje ranking np. po wyniku netto (USD), zwrocie (%), trafności, najniższym obsunięciu (Max DD) albo osobno dla dużych (BTC/ETH/SOL) i tańszych walut (XRP/DOGE/ADA).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Wykres / Demo / Test (w wierszu)</span><p><b>Wykres</b> otwiera interaktywny wykres z wyjaśnieniem „dlaczego strategia wygrała”. <b>Demo</b> kopiuje tę strategię do zakładki <b>Monitor (Demo)</b>. <b>Test</b> kopiuje ją do <b>Backtesty</b>.</p></div>
+        </div>
+      </article>
+
+      <!-- 6. Zakładka Monitor (Demo) -->
+      <article class="panel guide-section" id="g-monitor">
+        <h3>6. Zakładka ◈ Monitor (Demo)</h3>
+        <p class="guide-sub">Twoje główne stanowisko do obserwacji rynku na żywo i prowadzenia wirtualnego konta Demo (do 5 walut jednocześnie).</p>
+        <div class="guide-list">
+          <div class="guide-item"><span class="guide-btn-tag">↻ Odśwież teraz</span><p>Wymusza natychmiastowe pobranie świeżych cen i świec z OKX oraz przeliczenie sygnałów.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag danger-tag">Zamknij pozycje DEMO</span><p>Natychmiast zamyka wszystkie aktualnie otwarte pozycje Demo po bieżącej cenie i wyłącza automat DEMO.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">HA 4/1.0 / HA 4/1.4 / EMA 9/21</span><p>Szybkie przyciski ustawiające popularną strategię jednym kliknięciem. <b>Pamiętaj:</b> potem kliknij <b>Zapisz ustawienia Demo</b>!</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">+ Dodaj / × przy walucie</span><p>Dodaje lub usuwa walutę z listy obserwowanych (maksymalnie <b>5 walut jednocześnie</b>). Możesz wpisać samo <code>SOL</code> lub pełny symbol <code>SOL-USDT-SWAP</code>.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Interwał skanera / Strategia / Tryb wyjścia</span><p>Ustawiają reguły według których automat Demo podejmuje decyzje o otwarciu i zamknięciu pozycji.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Wielkość pozycji → Podział na sloty</span><p><b>Zalecane!</b> Uruchamia poniższy panel podziału kapitału, dzięki któremu otworzysz nawet <b>5 pozycji jednocześnie</b> zamiast jednej za cały kapitał.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">Równy (Auto)</span><p>Dzieli kapitał po równo na liczbę slotów (np. przy 5 pozycjach każda dostaje <b>20%</b> aktywnego kapitału).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Własny % na poz.</span><p>Ustawiasz jeden stały procent na każdą otwieraną pozycję (gotowe przyciski: <code>20% = 5 poz.</code>, <code>25% = 4 poz.</code>, <code>33% = 3 poz.</code>, <code>50% = 2 poz.</code>, <code>100% = 1 poz.</code>).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Własny na każdą walutę</span><p>Pozwala wpisać osobny procent dla każdej z 5 walut (np. BTC 30%, ETH 25%, SOL 20%, XRP 15%, DOGE 10%). Pasek na żywo ostrzega, jeśli suma przekroczy <code>100%</code>.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">Zapisz ustawienia Demo</span><p><b>Bardzo ważny przycisk!</b> Zapisuje wszystkie zmiany (waluty, strategię, interwał, dźwignię, podział kapitału i poduszkę) w pamięci przeglądarki. Bez kliknięcia zmiany znikną po odświeżeniu.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">▶ Nowa sesja Demo</span><p><b>Resetuje saldo i historię transakcji Demo</b> do kwoty wpisanej w polu <i>Kapitał Demo (USD)</i> i zapisuje nowe ustawienia. Nie usuwa backtestów ani AutoTestów.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">🔊 Testuj dźwięk / Test: zbliżenie</span><p>Przeglądarki blokują dźwięki do pierwszego kliknięcia — kliknij raz <b>Testuj dźwięk</b>, aby odblokować sygnały dźwiękowe (przy zbliżeniu linii, wejściu LONG/SHORT i zamknięciu pozycji). Możesz też włączyć polski <b>Lektor (PL)</b> oraz ustawić próg zbliżenia w <code>%</code>.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Pokaż (w tabeli Skaner)</span><p>Przełącza główny wykres na wybraną walutę z listy.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Zamknij (w Otwarte pozycje)</span><p>Ręcznie zamyka pojedynczą otwartą pozycję Demo po aktualnej cenie rynkowej.</p></div>
+        </div>
+      </article>
+
+      <!-- 7. Zakładka Pozycje i historia -->
+      <article class="panel guide-section" id="g-positions">
+        <h3>7. Zakładka ▤ Pozycje i historia</h3>
+        <p class="guide-sub">Pełny dziennik Twojego wirtualnego konta Demo.</p>
+        <div class="guide-list">
+          <div class="guide-item"><span class="guide-btn-tag">Eksport CSV</span><p>Pobiera tabelę wszystkich zamkniętych transakcji Demo w formacie <code>.csv</code>, który można łatwo otworzyć w Excelu lub Google Sheets.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag danger-tag">Zamknij wszystkie Demo</span><p>Zamyka wszystkie otwarte pozycje Demo i wyłącza automat DEMO.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Zamknij (wiersz tabeli)</span><p>Zamyka tylko jedną wskazaną pozycję Demo.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Kapitał / Otwarty PnL / Zrealizowane</span><p><b>Kapitał Demo</b> = saldo + zysk/strata z otwartych pozycji. <b>Otwarty PnL</b> = wynik bieżących pozycji (po szacowanej prowizji). <b>Zrealizowane</b> = łączny wynik już zamkniętych transakcji.</p></div>
+        </div>
+      </article>
+
+      <!-- 8. Zakładka AutoTest -->
+      <article class="panel guide-section" id="g-autotest">
+        <h3>8. Zakładka ⚡ AutoTest</h3>
+        <p class="guide-sub">Masowa porównywarka do 12 własnych walut × wybrane interwały × wszystkie 19 strategii.</p>
+        <div class="guide-list">
+          <div class="guide-item"><span class="guide-btn-tag">Koszyk: Mix / Top 3 / Tańsze</span><p>Wstawia gotową listę walut do pola testowanego koszyka (możesz też wpisać własne, oddzielone przecinkiem, do 12 sztuk).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">▶ Uruchom AutoTest</span><p>Pobiera historyczne świece z OKX dla każdej waluty i interwału, przelicza wszystkie 19 strategii i automatycznie zapisuje cały raport w pamięci przeglądarki.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag danger-tag">Zatrzymaj</span><p>Przerywa aktualnie trwający AutoTest.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Lista historii (obok Eksport CSV)</span><p>Pozwala wrócić do każdego wcześniejszego AutoTestu zapisanego w Twojej przeglądarce.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Eksport CSV</span><p>Pobiera całą tabelę wyników AutoTestu do Excela / Google Sheets.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Filtr waluty / interwału / Szukaj</span><p>Szybko zawęża wyniki, np. tylko <code>SOL</code>, tylko <code>5m</code>, albo tylko strategie zawierające <code>Heikin</code> czy <code>MACD</code>.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Wykres / Demo / Test</span><p><b>Wykres</b> otwiera interaktywny wykres bezpośrednio wewnątrz AutoTestu (ze zmianą interwału, Heikin Ashi i zoomem!). <b>Demo</b> przenosi strategię do Monitora Demo, a <b>Test</b> do Backtestów.</p></div>
+        </div>
+      </article>
+
+      <!-- 9. Zakładka Backtesty -->
+      <article class="panel guide-section" id="g-backtest">
+        <h3>9. Zakładka ◉ Backtesty</h3>
+        <p class="guide-sub">Szczegółowa symulacja jednej wybranej waluty z wykresem ceny, krzywą kapitału i listą wszystkich transakcji.</p>
+        <div class="guide-list">
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">▶ Uruchom backtest</span><p>Pobiera dane z OKX dla wybranego okresu (1 dzień – 4 lata; maks. <code>26 000</code> świec na test), liczy transakcje i zapisuje wynik w historii poniżej.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">HA 4/1.0 / HA 4/1.4 / EMA 9/21</span><p>Szybkie ustawienie gotowych parametrów strategii przed uruchomieniem testu.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">→ Do Demo</span><p>Kopiuje aktualnie ustawioną strategię z Backtestów prosto do zakładki <b>Monitor (Demo)</b>.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Kliknięcie wiersza transakcji</span><p>W tabeli transakcji pod wykresem kliknij dowolny wiersz — wykres automatycznie przewinie się dokładnie do momentu otwarcia tej transakcji!</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Otwórz (Historia zapisanych backtestów)</span><p>Otwiera wcześniej zapisany test z Twojej przeglądarki wraz z wykresem i listą transakcji (zostaje nawet po zamknięciu i ponownym otwarciu strony).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag warn-tag">Pasek „KONTO WYCZYSZCZONE”</span><p>Pojawia się, gdy straty zjadły 100% salda (często przy dużej dźwigni, 100% wjeździe i braku Stop Lossa). Zmniejsz wtedy wjazd (np. poduszka 50/50), dźwignię albo włącz Stop Loss.</p></div>
+        </div>
+      </article>
+
+      <!-- 10. Obsługa wykresów -->
+      <article class="panel guide-section" id="g-charts">
+        <h3>10. Jak obsługiwać przyciski na każdym wykresie?</h3>
+        <p class="guide-sub">Te same wygodne narzędzia działają w zakładkach Szybki test, Monitor (Demo), AutoTest i Backtesty.</p>
+        <div class="guide-list">
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">TF: 1m / 5m / 15m / 1H / 4H / 1D</span><p>Zmienia interwał czasowy bezpośrednio nad wykresem. W <b>Monitorze</b> zmienia sam podgląd wykresu (nie psuje skanera!). W <b>Szybkim teście</b>, <b>AutoTest</b> i <b>Backtestach</b> przelicza świece i przecięcia na nowym interwale.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag warn-tag">Świece klasyczne / Heikin Ashi</span><p>Przełącza wygląd świec natychmiast dla <b>każdej</b> strategii (również zwykłych średnich EMA i MACD), aby łatwiej zobaczyć czysty trend.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">+ / − oraz kółko myszy</span><p>Przybliżają i oddalają wykres. Kółko myszy przybliża dokładnie w miejscu kursora! Na telefonie działa gest rozsuwania/zbliżania dwoma palcami (pinch).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">30 … 1000 / Wszystkie</span><p>Ustawia dokładnie, ile świec naraz ma być widocznych na ekranie.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">|◀ Start / ◀ / suwak / ▶ / Teraz ▶|</span><p>Szybkie przewijanie wykresu do początku, krok w lewo/prawo, płynne przesuwanie suwakiem lub powrót do najnowszej świecy. Możesz też złapać wykres myszką lub palcem i przeciągać!</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Podwójne kliknięcie w wykres</span><p>Resetuje zoom do domyślnego widoku (120 najnowszych świec).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Kółko przecięcia i napis Δ %</span><p>Małe świecące kółko na wykresie zaznacza dokładne miejsce przecięcia linii. Gdy najedziesz kursorem na dowolną świecę, pod wykresem po prawej zobaczysz dokładną cenę, czas oraz <code>Δ: X.XXX%</code> — im bliżej <code>0.000%</code>, tym bliżej kolejnego przecięcia.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">B LONG / S SHORT / ⇄</span><p><b>B LONG</b> = otwarcie kupna · <b>S SHORT</b> = otwarcie sprzedaży · <b>B/S ZAMKNIJ</b> = zamknięcie pozycji · <b>⇄</b> = jednoczesne zamknięcie starej i otwarcie odwrotnej pozycji. Przerywana linia łączy wejście z wyjściem (zielona = zysk, czerwona = strata).</p></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- =================== TAB 7: DOKUMENTACJA =================== -->
     <section id="docs" class="tab">
       <div class="headline">
         <div>
