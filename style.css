@@ -348,10 +348,60 @@ tr.tf-group-row small { color: var(--mute); font-weight: 500; margin-left: 8px; 
   color: #ffe2a8; font-size: 13px; line-height: 1.6;
 }
 
+/* "Jak to działa" beginner guide tab */
+.guide-search-wrap {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: #0d1622; border: 1px solid #2b425c; border-radius: 10px;
+  padding: 10px 14px; margin-bottom: 14px;
+}
+.guide-search-wrap input { flex: 1; min-width: 220px; }
+.guide-section { margin-bottom: 16px; }
+.guide-section h3 { color: var(--mint); margin: 0 0 8px; font-size: 17px; }
+.guide-section .guide-sub { color: var(--mute); font-size: 12px; margin: 0 0 12px; }
+.guide-list { display: flex; flex-direction: column; gap: 8px; }
+.guide-item {
+  display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 12px; align-items: start;
+  background: #0d1521; border: 1px solid #1e2f44; border-radius: 9px; padding: 10px 12px;
+}
+.guide-item.hidden-by-filter { display: none; }
+.guide-btn-tag {
+  display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 7px;
+  background: #18273a; border: 1px solid #304763; color: #e8eef6; width: fit-content; max-width: 100%;
+}
+.guide-btn-tag.primary-tag { background: #183f33; border-color: #2f8569; color: var(--mint); }
+.guide-btn-tag.danger-tag { background: #3b202a; border-color: #7d364b; color: #ffb0bc; }
+.guide-btn-tag.warn-tag { background: #3a2d14; border-color: #82642a; color: var(--yellow); }
+.guide-item p { margin: 0; font-size: 13px; color: #cad8e8; line-height: 1.55; }
+.guide-item small { display: block; margin-top: 4px; color: var(--mute); font-size: 11px; }
+.guide-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.guide-step {
+  background: #0d1622; border: 1px solid #243b55; border-top: 3px solid var(--mint);
+  border-radius: 10px; padding: 12px;
+}
+.guide-step .step-num {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--mint); color: #052218; font-weight: 800; font-size: 12px; margin-bottom: 6px;
+}
+.guide-step b { display: block; font-size: 13px; margin-bottom: 4px; color: #fff; }
+.guide-step span { font-size: 12px; color: #b9cae0; line-height: 1.45; }
+.guide-save-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.guide-save-box {
+  background: #0d1622; border: 1px solid #243b55; border-radius: 10px; padding: 13px;
+}
+.guide-save-box.ok { border-left: 3px solid var(--mint); }
+.guide-save-box.warn { border-left: 3px solid var(--yellow); }
+.guide-save-box.bad { border-left: 3px solid var(--red); }
+.guide-save-box.info { border-left: 3px solid var(--blue); }
+.guide-save-box h4 { margin: 0 0 6px; font-size: 14px; color: #fff; }
+.guide-save-box p, .guide-save-box li { font-size: 12.5px; color: #c7d5e6; line-height: 1.55; margin: 4px 0; }
+.guide-save-box ul, .guide-save-box ol { margin: 4px 0; padding-left: 18px; }
+
 @media (max-width: 1180px) {
   .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .split-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .split-2, .doc-grid { grid-template-columns: 1fr; }
+  .split-2, .doc-grid, .guide-save-grid { grid-template-columns: 1fr; }
+  .guide-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
@@ -359,9 +409,10 @@ tr.tf-group-row small { color: var(--mute); font-weight: 500; margin-left: 8px; 
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-4, .grid-5, .grid-6, .grid-3, .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .split-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-item { grid-template-columns: 1fr; gap: 6px; }
 }
 @media (max-width: 600px) {
-  .grid-4, .grid-5, .grid-6, .grid-3, .grid-2, .metrics, .split-slots { grid-template-columns: 1fr; }
+  .grid-4, .grid-5, .grid-6, .grid-3, .grid-2, .metrics, .split-slots, .guide-steps { grid-template-columns: 1fr; }
   .live-canvas { height: 340px; }
   .hover-info { margin-left: 0; }
 }
