@@ -119,9 +119,39 @@
     }
   }
   document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
-  $('topProfileBadge').onclick = () => setTab('docs');
+  $('topProfileBadge').onclick = () => setTab('guide');
   $('btnPause').onclick = () => Engine.setPaused(!Engine.getState().paused);
   $('btnDemoArm').onclick = () => Engine.setDemoArmed(!Engine.getState().demoArmed);
+
+  // ---------------- Guide ("Jak to działa") instant search ----------------
+  function filterGuide() {
+    const q = ($('guideSearch')?.value || '').trim().toLowerCase();
+    let shown = 0;
+    let total = 0;
+    document.querySelectorAll('#guide .guide-item').forEach(el => {
+      total++;
+      const match = !q || el.textContent.toLowerCase().includes(q);
+      el.classList.toggle('hidden-by-filter', !match);
+      if (match) shown++;
+    });
+    document.querySelectorAll('#guide .guide-section').forEach(sec => {
+      const items = sec.querySelectorAll('.guide-item');
+      if (!items.length) {
+        sec.classList.toggle('hidden', !!q && !sec.textContent.toLowerCase().includes(q));
+      } else {
+        const anyVisible = sec.querySelectorAll('.guide-item:not(.hidden-by-filter)').length > 0;
+        sec.classList.toggle('hidden', !!q && !anyVisible);
+      }
+    });
+    if ($('guideSearchInfo')) {
+      $('guideSearchInfo').textContent = q ? `Pasujących opisów: ${shown} / ${total}` : '';
+    }
+  }
+  $('guideSearch')?.addEventListener('input', filterGuide);
+  $('guideSearchClear')?.addEventListener('click', () => {
+    if ($('guideSearch')) $('guideSearch').value = '';
+    filterGuide();
+  });
 
   // ---------------- Local Profile, Export, Import, Reset ----------------
   function updateProfileBadge() {
