@@ -31,6 +31,7 @@
     <button class="nav" data-tab="positions">▤ Pozycje i historia</button>
     <button class="nav" data-tab="autotest">⚡ AutoTest</button>
     <button class="nav" data-tab="backtest">◉ Backtesty</button>
+    <button class="nav" data-tab="radar">📡 Radar ML</button>
     <button class="nav" data-tab="guide">❓ Jak to działa</button>
     <button class="nav" data-tab="docs">📘 Dokumentacja</button>
 
@@ -438,6 +439,7 @@
           <label class="p-ema">EMA wolna <input id="mSlow" type="number" min="3" max="200" value="21"></label>
           <label class="p-st">HA Supertrend ATR <input id="mStAtr" type="number" min="1" max="50" value="4"></label>
           <label class="p-st">HA Mnożnik <input id="mStMult" type="number" min="0.2" max="10" step="0.1" value="1.4"></label>
+          <label class="p-macd">MACD · sygnał <input id="mMacd" type="number" min="2" max="50" value="9"></label>
           <label class="p-adx">Min. ADX <input id="mAdx" type="number" min="5" max="60" value="20"></label>
           <label class="p-sl">Stop Loss (%) <input id="mStopPct" type="number" min="0.05" max="25" step="0.1" value="1"></label>
           <label>Maks. pozycji <input id="mMaxPos" type="number" min="1" max="5" value="5"></label>
@@ -547,7 +549,54 @@
             </select>
           </div>
         </div>
+        <!-- Chart Desk: Indicator switcher, VWAP UTC, ATR 14, CVD 1m, Regime mini-lab, Crossover jump -->
+        <div class="chartDesk" id="mChartDesk">
+          <div class="chartStrip">
+            <button type="button" class="secondary" id="mDesk1m">Zestaw 1m</button>
+            <label>Wskaźnik na wykresie
+              <select id="mDeskInd"><option value="">Według strategii</option></select>
+            </label>
+            <label class="chartToggle"><input type="checkbox" id="mDeskVw"> VWAP UTC</label>
+            <label class="chartToggle"><input type="checkbox" id="mDeskAtr"> ATR 14</label>
+            <label class="chartToggle"><input type="checkbox" id="mDeskCvd"> CVD 1m</label>
+            <button type="button" class="secondary" id="mDeskReset">Wróć do planu</button>
+          </div>
+          <div class="chartRead" id="mDeskRead"></div>
+          <details>
+            <summary>Dobierz wskaźnik do trendu · symulacja bez zleceń</summary>
+            <div class="chartStrip" style="margin-top:8px">
+              <label>Warunki rynku
+                <select id="mDeskMode">
+                  <option value="auto">Automatycznie · ADX 14</option>
+                  <option value="trend">Trend · ADX ≥ 22</option>
+                  <option value="range">Ruch boczny · ADX &lt; 22</option>
+                  <option value="all">Wszystkie</option>
+                </select>
+              </label>
+              <label>Stop symulacji
+                <select id="mDeskStop">
+                  <option value="1.5">1,5 × ATR</option>
+                  <option value="1">1 × ATR</option>
+                  <option value="2">2 × ATR</option>
+                  <option value="0">Bez stopa</option>
+                </select>
+              </label>
+              <button type="button" class="primary" id="mDeskAuto">Dobierz i pokaż</button>
+              <button type="button" class="secondary" id="mDeskOff">Zakończ porównanie</button>
+            </div>
+            <p class="tiny muted">Wejście na kolejnym otwarciu, wyjście po 10 świecach lub na stopie (stały nominał 1×). Kliknij wynik, aby podglądnąć symulowane wejścia na wykresie.</p>
+            <div class="rank-btns" id="mDeskRank"></div>
+          </details>
+          <div id="mDeskMsg" class="warn tiny"></div>
+          <div class="zoomDesk">
+            <label>Wysokość ceny <input type="range" id="mDeskHeight" min="220" max="720" step="20" value="440"></label>
+            <label>Wysokość paneli <input type="range" id="mDeskDepth" min="70" max="260" step="10" value="110"></label>
+            <label>Przecięcia <select id="mDeskCrosses"><option value="">Skocz do przecięcia…</option></select></label>
+            <button type="button" class="secondary" id="mDeskViewReset">Reset widoku</button>
+          </div>
+        </div>
         <canvas id="monChart" class="live-canvas" width="1100" height="440"></canvas>
+        <canvas id="monMini" class="chartMini" width="1100" height="110" hidden></canvas>
         <div class="chart-nav-bar">
           <button type="button" class="secondary" id="mNavStart">|◀ Start</button>
           <button type="button" class="secondary" id="mNavPrev">◀</button>
@@ -833,7 +882,7 @@
             </select>
           </label>
         </div>
-        <div class="form-grid grid-5">
+        <div class="form-grid grid-3">
           <label>Strategia
             <select id="bModel">
               <option value="ema">EMA — samo przecięcie</option>
@@ -855,6 +904,12 @@
             <div class="pair-input">
               <input id="bStAtr" type="number" min="1" max="50" value="4">
               <input id="bStMult" type="number" min="0.2" max="10" step="0.1" value="1.4">
+            </div>
+          </label>
+          <label>MACD · sygnał / ADX min.
+            <div class="pair-input">
+              <input id="bMacd" type="number" min="2" max="50" value="9" title="Okres linii sygnałowej MACD">
+              <input id="bAdx" type="number" min="5" max="60" value="20" title="Minimalne ADX dla filtra EMA+ADX">
             </div>
           </label>
           <label>Tryb wyjścia
@@ -911,7 +966,77 @@
       </article>
     </section>
 
-    <!-- =================== TAB 6: JAK TO DZIAŁA =================== -->
+    <!-- =================== TAB 6: RADAR ML =================== -->
+    <section id="radar" class="tab">
+      <div class="headline">
+        <div>
+          <h2>📡 Radar ML · trendy na OKX</h2>
+          <p>Skaner trendów i prawdopodobieństwa kolejnej świecy dla 18 płynnych kontraktów (`15m`, `1H`, `4H`). Tylko analiza — bez zleceń.</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" id="rdRefreshBtn">↻ Odśwież teraz</button>
+          <span class="pill paper">Tylko analiza · bez zleceń</span>
+        </div>
+      </div>
+
+      <article class="panel">
+        <div class="panelhead">
+          <strong id="rdInfo">Ładowanie rynków…</strong>
+          <span id="rdStatus" class="muted tiny"></span>
+        </div>
+        <div class="panelhead">
+          <h3 id="rdName">BTC · 15m</h3>
+          <div class="rdFilters">
+            <button type="button" class="secondary" id="rdInspect">Wykres ze wskaźnikami</button>
+            <label>Ocena i wykres
+              <select id="rdFrame"><option>15m</option><option>1H</option><option>4H</option></select>
+            </label>
+            <label>Pokaż
+              <select id="rdFilter">
+                <option value="">Wszystkie rynki</option>
+                <option value="changes">Zmiany trendu ✦</option>
+                <option value="aligned">Zgodny trend na 3 interwałach</option>
+                <option value="better">ML lepszy w próbie</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div id="rdDetail"></div>
+        <details>
+          <summary>Jak czytać prognozy i wyniki?</summary>
+          <p>Wybierz komórkę z trendem. Linia pokazuje 48 ostatnich zamknięć, kropki oznaczają początek wzrostu (zielona), spadku (czerwona) lub ruchu bocznego (żółta). Trend powstaje z odległości EMA 9 i 21 względem ATR 14 oraz kierunku szybkiej EMA. <code>✦</code> oznacza zmianę trendu na ostatniej świecy.</p>
+          <p><code>↑ %</code> to modelowe prawdopodobieństwo wyższego kolejnego zamknięcia (regresja logistyczna ucząca się na maks. 260 świecach osobno dla każdego rynku i interwału). Historia obserwacji zapisuje się lokalnie w Twojej przeglądarce — nic nie miesza się z innymi użytkownikami.</p>
+          <p>Kolumna <b>Ostatnie 100</b> porównuje trafność modelu z kierunkiem EMA 9/21 oraz błędem Briera względem stałego 50% i bazowej częstości wzrostów.</p>
+        </details>
+        <details>
+          <summary>Test historyczny · 10 800 prognoz z 26.12.2026</summary>
+          <p>BTC, ETH, SOL, XRP, DOGE i ADA · po 600 kolejnych prognoz na każdą parę i interwał (osobny test referencyjny):</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Interwał</th><th>Trafienia ML</th><th>EMA 9/21</th><th>Brier ML</th><th>Brier bazy</th></tr></thead>
+              <tbody>
+                <tr><td>15 min</td><td>1838 / 3600 · 51,1%</td><td>47,2%</td><td>0,25052</td><td>0,25004</td></tr>
+                <tr><td>1 godz.</td><td>1775 / 3600 · 49,3%</td><td>51,1%</td><td>0,25116</td><td>0,25129</td></tr>
+                <tr><td>4 godz.</td><td>1864 / 3600 · 51,8%</td><td>48,6%</td><td>0,25007</td><td>0,25056</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted tiny">Stałe 50% daje błąd 0,25. Żaden interwał nie pobił tego wyniku w teście referencyjnym — traktuj Radar jako narzędzie podglądu trendów, a nie gwarancję zysku.</p>
+        </details>
+      </article>
+
+      <article class="panel">
+        <p class="muted tiny" style="margin-top:0">Kliknij dowolny trend, aby zobaczyć wykres poniżej i czynniki modelu. <code>↑ %</code> = szansa wzrostu na kolejnej świecy · <code>✦</code> = zmiana trendu.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rynek</th><th>Obrót 24 h</th><th>15 min</th><th>1 godz.</th><th>4 godz.</th><th>Trafność ML / EMA</th><th>Ostatnie 100</th></tr></thead>
+            <tbody id="rdBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- =================== TAB 7: JAK TO DZIAŁA =================== -->
     <section id="guide" class="tab">
       <div class="headline">
         <div>
@@ -937,6 +1062,7 @@
         <a href="#g-positions">▤ Pozycje i historia</a>
         <a href="#g-autotest">⚡ AutoTest</a>
         <a href="#g-backtest">◉ Backtesty</a>
+        <a href="#g-radar">📡 Radar ML</a>
         <a href="#g-charts">📈 Obsługa wykresów</a>
       </div>
 
@@ -1129,9 +1255,24 @@
         </div>
       </article>
 
-      <!-- 10. Obsługa wykresów -->
+      <!-- 10. Radar ML & Panel wskaźników wykresu -->
+      <article class="panel guide-section" id="g-radar">
+        <h3>10. Zakładka 📡 Radar ML i pasek narzędzi wykresu (nowość!)</h3>
+        <p class="guide-sub">Narzędzia analizy na żywo — tylko podgląd, bez składania zleceń.</p>
+        <div class="guide-list">
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">Radar ML (18 rynków × 3 TF)</span><p>Skanuje płynne kontrakty OKX na interwałach <code>15m</code>, <code>1H</code> i <code>4H</code>. Pokazuje kierunek trendu (<code>↗ wzrost</code>, <code>↘ spadek</code>, <code>→ bok</code>), zmianę na ostatniej świecy (<code>✦</code>) oraz prawdopodobieństwo wzrostu kolejnej świecy (<code>↑ %</code>). Zapisuje obserwacje lokalnie w Twojej przeglądarce.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Filtry: Zmiany / Zgodny trend / ML lepszy</span><p>Zawężają tabelę Radaru do rynków, gdzie właśnie zmienił się trend, wszystkie 3 interwały idą w tę samą stronę albo model ML miał lepszą trafność i niższy błąd Briera niż EMA 9/21 i stałe 50%.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Wykres ze wskaźnikami</span><p>Przenosi wybraną walutę i interwał z Radaru prosto na główny wykres w zakładce <b>Monitor (Demo)</b>.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Zestaw 1m / Wskaźnik na wykresie</span><p>Nad wykresem w <b>Monitor (Demo)</b> możesz podejrzeć dowolną z 19 strategii bez zmiany swojego planu Demo albo jednym kliknięciem włączyć <b>Zestaw 1m</b> (EMA 9/21 + VWAP UTC + ATR 14).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">VWAP UTC / ATR 14 / CVD 1m</span><p>Dodatkowe wskaźniki na wykresie: <b>VWAP UTC</b> rysuje żółtą średnią ważoną wolumenem od początku doby UTC, <b>ATR 14</b> pokazuje zmienność w dolnym panelu, a <b>CVD 1m</b> rysuje skumulowaną deltę kupna/sprzedaży z prawdziwych transakcji OKX.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Dobierz wskaźnik do trendu</span><p>Rozwijana mini-porównywarka nad wykresem w Monitorze: sprawdza automatycznie (po <code>ADX 14</code>), czy rynek jest w trendzie czy w boku, i porównuje m.in. EMA, MACD, HA+ST oraz powrót do EMA na ostatnich świecach — bez ruszania konta Demo.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Przecięcia (lista dat) / Wysokość ceny</span><p>Lista <b>Przecięcia</b> pozwala jednym kliknięciem przeskoczyć na wykresie do wybranego historycznego przecięcia (zaznaczonego złotym pierścieniem). Suwaki regulują wysokość wykresu ceny i dolnych paneli wskaźników.</p></div>
+        </div>
+      </article>
+
+      <!-- 11. Obsługa wykresów -->
       <article class="panel guide-section" id="g-charts">
-        <h3>10. Jak obsługiwać przyciski na każdym wykresie?</h3>
+        <h3>11. Jak obsługiwać przyciski na każdym wykresie?</h3>
         <p class="guide-sub">Te same wygodne narzędzia działają w zakładkach Szybki test, Monitor (Demo), AutoTest i Backtesty.</p>
         <div class="guide-list">
           <div class="guide-item"><span class="guide-btn-tag primary-tag">TF: 1m / 5m / 15m / 1H / 4H / 1D</span><p>Zmienia interwał czasowy bezpośrednio nad wykresem. W <b>Monitorze</b> zmienia sam podgląd wykresu (nie psuje skanera!). W <b>Szybkim teście</b>, <b>AutoTest</b> i <b>Backtestach</b> przelicza świece i przecięcia na nowym interwale.</p></div>
@@ -1255,10 +1396,13 @@
 
 <datalist id="instrumentList"></datalist>
 <script src="./js/strategy.js"></script>
+<script src="./js/chart-analysis.js"></script>
+<script src="./js/radar.js"></script>
 <script src="./js/storage.js"></script>
 <script src="./js/okx-api.js"></script>
 <script src="./js/charts.js"></script>
 <script src="./js/engine.js"></script>
+<script src="./js/radar-panel.js"></script>
 <script src="./js/app.js"></script>
 </body>
 </html>
