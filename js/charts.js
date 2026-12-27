@@ -99,6 +99,7 @@
       candleType = 'normal', model = 'ema',
       viewStart = 0, viewSize = 120,
       showVwap = false, showCrossMarks = true,
+      focusCrossTs = null, intervalMs = 60000,
       crossX = null, crossY = null,
       hoverEl = null,
     } = opts;
@@ -266,7 +267,20 @@
             const cx = xAt(i - 1) + frac * step;
             const cy = yAt(s0 + frac * (s1 - s0));
             const col = bull ? '#4de2aa' : '#ff6e82';
+            const isFocus = focusCrossTs !== null && Math.abs((slice[i].ts + intervalMs) - focusCrossTs) < intervalMs / 2;
             ctx.save();
+            if (isFocus) {
+              ctx.strokeStyle = '#f4c96b99';
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([4, 4]);
+              ctx.beginPath(); ctx.moveTo(xAt(i), T); ctx.lineTo(xAt(i), B); ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+              ctx.strokeStyle = '#f4c96b';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
             ctx.beginPath();
             ctx.arc(cx, cy, 8, 0, Math.PI * 2);
             ctx.fillStyle = bull ? '#4de2aa28' : '#ff6e8228';
@@ -726,11 +740,84 @@
     };
   }
 
+  /**
+   * Draws stacked indicator sub-panels (ATR 14, CVD 1m, ADX 14) synced to the visible candle slice.
+   */
+  function drawMiniPanels(canvas, slice, panels = [], panelH = 110) {
+    if (!canvas) return;
+    if (!panels.length || !slice || !slice.length) {
+      canvas.hidden = true;
+      return;
+    }
+    canvas.hidden = false;
+    const totalH = panels.length * panelH;
+    canvas.style.height = totalH + 'px';
+    const { ctx, w } = setupCanvas(canvas, totalH);
+    ctx.fillStyle = '#0a111a';
+    ctx.fillRect(0, 0, w, totalH);
+
+    const L = 12, R = w - 86;
+    const step = (R - L) / Math.max(1, slice.length);
+
+    panels.forEach((p, idx) => {
+      const top = idx * panelH;
+      const bot = (idx + 1) * panelH;
+      const vals = slice.map(b => p.get(b));
+      const finiteVals = vals.filter(Number.isFinite);
+
+      // Divider
+      ctx.strokeStyle = '#1f2d40';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(w, top); ctx.stroke();
+
+      ctx.fillStyle = p.color;
+      ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      const lastV = finiteVals.length ? finiteVals[finiteVals.length - 1] : null;
+      ctx.fillText(`${p.label}${lastV !== null ? ' · ' + fmtNum(lastV, p.decimals ?? 4) : ' · brak danych w tym zakresie'}`, L, top + 15);
+
+      if (!finiteVals.length) return;
+      let lo = Math.min(...finiteVals), hi = Math.max(...finiteVals);
+      if (lo === hi) { lo -= 1; hi += 1; }
+      const yAt = v => (bot - 10) - ((v - lo) / (hi - lo)) * (panelH - 34);
+
+      // Horizontal reference (min/max)
+      ctx.fillStyle = '#6f859e';
+      ctx.font = '10px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(fmtNum(hi, p.decimals ?? 2), R + 7, top + 28);
+      ctx.fillText(fmtNum(lo, p.decimals ?? 2), R + 7, bot - 8);
+
+      // Zero line for CVD or ADX=22 guide
+      if (p.refLine != null && p.refLine >= lo && p.refLine <= hi) {
+        const ry = yAt(p.refLine);
+        ctx.strokeStyle = '#475a70';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(L, ry); ctx.lineTo(R, ry); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < vals.length; i++) {
+        const v = vals[i];
+        if (!Number.isFinite(v)) { started = false; continue; }
+        const xx = L + (i + 0.5) * step;
+        const yy = yAt(v);
+        if (!started) { ctx.moveTo(xx, yy); started = true; }
+        else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+    });
+  }
+
   global.Charts = {
     barIndex,
     formatBackBars,
     drawCandleChart,
     drawEquityChart,
+    drawMiniPanels,
     attachChartController,
   };
 })(window);
