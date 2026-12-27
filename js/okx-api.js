@@ -200,11 +200,62 @@
     return { bars: all, selected, gapCount };
   }
 
+  // Cumulative Volume Delta (1m) in contracts via public OKX history-trades (CORS-enabled!)
+  const cvdCache = new Map();
+  let cvdBusy = false;
+  async function fetchDelta1m(id, bars) {
+    const end = Math.floor(Date.now() / 60000) * 60000;
+    const hit = cvdCache.get(id);
+    if (hit && hit.end === end) return hit;
+    if (cvdBusy) throw new Error('CVD zajęte, spróbuj ponownie za chwilę');
+    cvdBusy = true;
+    try {
+      const data = hit?.values || [];
+      const start = Math.max(end - 25 * 60000, ((data.length ? data[data.length - 1][0] : 0) + 60000));
+      let query = { instId: id, type: '2', after: String(end), limit: 100 };
+      const trades = new Map();
+      const seen = new Set();
+      for (let i = 0; i < 15; i++) {
+        const page = await apiGet('/api/v5/market/history-trades', query);
+        if (!page.length) break;
+        for (const x of page) {
+          if (x.instId !== id || !x.tradeId || !['buy', 'sell'].includes(x.side) || !(Number(x.sz) > 0) || !Number.isFinite(+x.ts)) continue;
+          if (seen.has(x.tradeId)) continue;
+          seen.add(x.tradeId);
+          const t = Math.floor(+x.ts / 60000) * 60000;
+          const a = trades.get(t) || [0, 0];
+          a[0] += Number(x.sz);
+          a[1] += (x.side === 'buy' ? 1 : -1) * Number(x.sz);
+          trades.set(t, a);
+        }
+        if (+page[page.length - 1].ts < start || page.length < 100) break;
+        query = { instId: id, type: '1', after: page[page.length - 1].tradeId, limit: 100 };
+      }
+      const values = data.slice();
+      for (const b of bars) {
+        if (b.ts < start || b.ts >= end) continue;
+        const [vol, d] = trades.get(b.ts) || [0, 0];
+        // If volume matches candle closely (or we collected trades in that minute), keep delta
+        if (!(vol > 0)) continue;
+        if (Number.isFinite(b.v) && b.v > 0 && Math.abs(vol - b.v) > Math.max(1e-6, b.v * 0.05)) continue;
+        if (values.length && values[values.length - 1][0] !== b.ts - 60000) values.length = 0;
+        values.push([b.ts, d]);
+      }
+      const result = { end, values: values.slice(-240) };
+      if (cvdCache.size > 30) cvdCache.clear();
+      if (values.length && values[values.length - 1][0] === end - 60000) cvdCache.set(id, result);
+      return result;
+    } finally {
+      cvdBusy = false;
+    }
+  }
+
   global.OkxApi = {
     currentHostLabel,
     discoverInstruments,
     fetchTickers,
     getLiveCandles,
     fetchHistory,
+    fetchDelta1m,
   };
 })(window);
