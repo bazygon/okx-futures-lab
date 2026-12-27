@@ -58,10 +58,17 @@
   let monChartCoin = 'BTC-USDT-SWAP';
   let monChartTf = '1m';
   let monCandles = [];
+  let monRawBars = [];
   let monViewSize = 120;
   let monViewStart = 0;
   let monFollowLive = true;
   let monLastFetch = 0;
+  let monDeskPreset = '';
+  let monDeskSim = null; // { rows, selected, marks, preset }
+  let monDeskFocusTs = null;
+  let monDeskDeltas = null;
+  let monDeskDeltaMsg = '';
+  let monDeskCrossList = [];
 
   // QuickTest state
   let qBestResult = null;
@@ -116,8 +123,26 @@
       drawAtpChart();
     } else if (tab === 'backtest' && bDetail) {
       drawBackCharts();
+    } else if (tab === 'radar' && window.RadarUI) {
+      window.RadarUI.activate();
     }
   }
+  window.openCoinFromRadar = (id, tf) => {
+    monChartCoin = id;
+    monChartTf = tf || '15m';
+    monDeskPreset = 'ema_9_21';
+    monDeskSim = null;
+    monDeskFocusTs = null;
+    monFollowLive = true;
+    if ($('mChartTf')) $('mChartTf').value = monChartTf;
+    if ($('mDeskInd')) $('mDeskInd').value = 'ema_9_21';
+    if ($('mDeskCvd')) $('mDeskCvd').checked = false;
+    if ($('mChartAnyCoin')) $('mChartAnyCoin').value = id;
+    renderCoinChips();
+    setTab('monitor');
+    fetchMonitorCandles(true);
+    $('mChartDesk')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $('topProfileBadge').onclick = () => setTab('guide');
   $('btnPause').onclick = () => Engine.setPaused(!Engine.getState().paused);
@@ -843,6 +868,7 @@
       emaSlow: Number($('mSlow').value) || 21,
       stAtr: Number($('mStAtr').value) || 4,
       stMult: Number($('mStMult').value) || 1.4,
+      macdSignal: Number($('mMacd')?.value) || 9,
       adxMin: Number($('mAdx').value) || 20,
       stopMode: 'percent',
       stopPct: Number($('mStopPct').value) || 1,
@@ -912,6 +938,147 @@
     if (monFollowLive) monViewStart = Math.max(0, monCandles.length - monViewSize);
     drawMonChart();
   };
+
+  // Monitor Chart Desk controls (VWAP UTC, ATR 14, CVD 1m, indicator preview, regime mini-lab, crossovers)
+  function activeMonChartCfg() {
+    const base = { ...Engine.getState().config, timeframe: monChartTf };
+    if (monDeskSim?.preset) return { ...base, ...monDeskSim.preset, timeframe: monChartTf };
+    if (monDeskPreset) {
+      const p = Strategy.STRATEGY_PRESETS.find(x => x.id === monDeskPreset);
+      if (p) return { ...base, ...p, timeframe: monChartTf };
+    }
+    return base;
+  }
+  function clearMonDeskSim() {
+    monDeskSim = null;
+    if ($('mDeskRank')) $('mDeskRank').innerHTML = '';
+    if ($('mDeskMsg')) $('mDeskMsg').textContent = '';
+  }
+  function recomputeMonDeskBars() {
+    if (!monRawBars.length) return;
+    const cfgC = activeMonChartCfg();
+    monCandles = ChartAnalysis.indicators(monRawBars, cfgC, false).slice(-300);
+    monDeskCrossList = cfgC.model === 'ha_st' ? [] : ChartAnalysis.crosses(monCandles, monChartTf);
+    if ($('mDeskCrosses')) {
+      const evs = monDeskCrossList.slice().reverse();
+      $('mDeskCrosses').replaceChildren(
+        new Option(`${cfgC.model === 'macd' ? 'MACD' : 'EMA'} · ${evs.length} przecięć`, ''),
+        ...evs.map(x => new Option(`${x.up ? '↑ W górę · ' : '↓ W dół · '}${dt(x.ts)}`, String(x.ts)))
+      );
+      if (monDeskFocusTs && monDeskCrossList.some(x => x.ts === monDeskFocusTs)) {
+        $('mDeskCrosses').value = String(monDeskFocusTs);
+      } else {
+        monDeskFocusTs = null;
+      }
+    }
+    const planCfg = Engine.getState().config;
+    if ($('mDeskRead')) {
+      const vwOn = $('mDeskVw')?.checked || cfgC.model === 'ema_vwap';
+      $('mDeskRead').textContent =
+        `Plan: ${planCfg.timeframe} · ${Strategy.strategyLabel(planCfg)}  |  Wykres: ${shortCoin(monChartCoin)} · ${monChartTf} · ${Strategy.strategyLabel(cfgC)}` +
+        (vwOn ? ' · VWAP UTC' : '') +
+        (monDeskDeltaMsg && $('mDeskCvd')?.checked ? ' · ' + monDeskDeltaMsg : '');
+    }
+  }
+  $('mDeskInd')?.addEventListener('change', () => {
+    monDeskPreset = $('mDeskInd').value;
+    monDeskFocusTs = null;
+    clearMonDeskSim();
+    recomputeMonDeskBars();
+    drawMonChart();
+  });
+  $('mDeskVw')?.addEventListener('change', () => { recomputeMonDeskBars(); drawMonChart(); });
+  $('mDeskAtr')?.addEventListener('change', () => drawMonChart());
+  $('mDeskCvd')?.addEventListener('change', () => {
+    if ($('mDeskCvd').checked) {
+      monChartTf = '1m';
+      $('mChartTf').value = '1m';
+    } else {
+      monDeskDeltas = null;
+      monDeskDeltaMsg = '';
+    }
+    fetchMonitorCandles(true);
+  });
+  $('mDesk1m')?.addEventListener('click', () => {
+    clearMonDeskSim();
+    monChartTf = '1m';
+    monDeskPreset = 'ema_9_21';
+    $('mChartTf').value = '1m';
+    $('mDeskInd').value = 'ema_9_21';
+    $('mDeskVw').checked = true;
+    $('mDeskAtr').checked = true;
+    fetchMonitorCandles(true);
+  });
+  $('mDeskReset')?.addEventListener('click', () => {
+    clearMonDeskSim();
+    monDeskPreset = '';
+    monDeskFocusTs = null;
+    monDeskDeltas = null;
+    monDeskDeltaMsg = '';
+    monChartTf = Engine.getState().config.timeframe || '1m';
+    $('mChartTf').value = monChartTf;
+    $('mDeskInd').value = '';
+    $('mDeskVw').checked = false;
+    $('mDeskAtr').checked = false;
+    $('mDeskCvd').checked = false;
+    fetchMonitorCandles(true);
+  });
+  $('mDeskHeight')?.addEventListener('input', () => {
+    $('monChart').style.height = $('mDeskHeight').value + 'px';
+    drawMonChart();
+  });
+  $('mDeskDepth')?.addEventListener('input', () => drawMonChart());
+  $('mDeskViewReset')?.addEventListener('click', () => {
+    $('mDeskHeight').value = '440';
+    $('mDeskDepth').value = '110';
+    $('monChart').style.height = '440px';
+    monDeskFocusTs = null;
+    monViewSize = Math.min(120, monCandles.length || 120);
+    monViewStart = Math.max(0, monCandles.length - monViewSize);
+    monFollowLive = true;
+    drawMonChart();
+  });
+  $('mDeskCrosses')?.addEventListener('change', () => {
+    const val = Number($('mDeskCrosses').value);
+    if (!val) { monDeskFocusTs = null; drawMonChart(); return; }
+    const x = monDeskCrossList.find(c => c.ts === val);
+    if (x) {
+      monDeskFocusTs = x.ts;
+      monViewSize = Math.min(monViewSize, 60);
+      monViewStart = Math.max(0, Math.min(Math.max(0, monCandles.length - monViewSize), x.i - Math.floor(monViewSize / 2)));
+      monFollowLive = false;
+      drawMonChart();
+    }
+  });
+  async function runMonDeskAuto(selectedId = '') {
+    if (!monRawBars.length) { toast('Poczekaj na załadowanie świec.'); return; }
+    const planCfg = Engine.getState().config;
+    const mode = $('mDeskMode').value;
+    const stop = Number($('mDeskStop').value);
+    const fee = Number(planCfg.feeBps ?? 5);
+    const slip = Number(planCfg.slippageBps ?? 2);
+    const res = ChartAnalysis.compare(monRawBars, monChartTf, mode, fee, slip, stop);
+    const rankEl = $('mDeskRank');
+    rankEl.innerHTML = `<p class="tiny muted">${esc(res.reason || `Ostatni ADX: ${fmt(res.adx, 1)} (${res.adx >= 22 ? 'trend' : 'ruch boczny'}) · filtr: ${res.chosen} · ${fee} pb prowizji, ${slip} pb poślizgu · średnia na transakcję`)}</p>` +
+      res.rows.map((r, i) => `<button type="button" class="secondary" data-idx="${i}">${esc(r.p.label)} · ${r.n} tr. · ${r.n ? fmt(r.avg, 3) + '%' : '—'}</button>`).join('');
+    rankEl.querySelectorAll('button').forEach(b => {
+      b.onclick = () => runMonDeskAuto(res.rows[Number(b.dataset.idx)].p.id);
+    });
+    const choice = res.rows.find(r => r.p.id === selectedId) || res.best;
+    if (choice) {
+      monDeskSim = { preset: choice.p, marks: choice.marks };
+      $('mDeskMsg').textContent = `SYMULACJA · ${selectedId ? 'wybór ręczny' : 'lider próby'} · ${choice.p.label} (${choice.n} wejść, śr. ${fmt(choice.avg, 3)}%) — plan Demo bez zmian.`;
+    } else {
+      monDeskSim = null;
+      $('mDeskMsg').textContent = 'Brak wyraźnej przewagi (min. 10 wejść i średnia > 0). Pozostawiono wykres bazowy.';
+    }
+    recomputeMonDeskBars();
+    drawMonChart();
+  }
+  $('mDeskAuto')?.addEventListener('click', () => runMonDeskAuto(''));
+  $('mDeskOff')?.addEventListener('click', () => { clearMonDeskSim(); recomputeMonDeskBars(); drawMonChart(); });
+  $('mDeskMode')?.addEventListener('change', () => { if (monDeskSim || $('mDeskRank')?.innerHTML) runMonDeskAuto(''); });
+  $('mDeskStop')?.addEventListener('change', () => { if (monDeskSim || $('mDeskRank')?.innerHTML) runMonDeskAuto(''); });
   $('mZoomIn').onclick = () => {
     monViewSize = Math.max(20, Math.round(monViewSize * 0.72));
     if (monFollowLive) monViewStart = Math.max(0, monCandles.length - monViewSize);
@@ -939,9 +1106,27 @@
     try {
       const cfgNow = Engine.getState().config;
       const bars = await OkxApi.getLiveCandles(monChartCoin, monChartTf, 300);
-      const ev = Strategy.evaluateLatest(bars, { ...cfgNow, timeframe: monChartTf });
+      monRawBars = bars;
+      const cfgView = activeMonChartCfg();
+      const ev = Strategy.evaluateLatest(bars, cfgView);
       if (!ev?.chart) return;
-      monCandles = ev.chart;
+      if ($('mDeskCvd')?.checked && monChartTf === '1m') {
+        try {
+          const d = await OkxApi.fetchDelta1m(monChartCoin, bars);
+          if (d?.values?.length) {
+            let sum = 0;
+            monDeskDeltas = new Map(d.values.map(([t, v]) => [t, (sum += v)]));
+            monDeskDeltaMsg = `CVD od ${tm(d.values[0][0])} · ${fmt(sum, 2)} kontr. (${d.values.length} min)`;
+          } else {
+            monDeskDeltas = null;
+            monDeskDeltaMsg = 'CVD: brak pełnych transakcji w ostatnim oknie';
+          }
+        } catch (e) {
+          monDeskDeltas = null;
+          monDeskDeltaMsg = 'CVD niedostępne: ' + e.message;
+        }
+      }
+      recomputeMonDeskBars();
       if (monFollowLive) monViewStart = Math.max(0, monCandles.length - monViewSize);
       $('mChartTitle').textContent = `${shortCoin(monChartCoin)} · ${monChartTf}`;
       $('mChartSignal').textContent = ev.signal !== 'WAIT' ? ev.signal : `WAIT (${ev.direction || '—'})`;
@@ -963,16 +1148,25 @@
     $('monScroll').max = String(maxStart);
     $('monScroll').value = String(monViewStart);
     const st = Engine.getState();
-    const coinTrades = (st.demoTrades || []).filter(t => t.id === monChartCoin);
-    const openPos = (st.account.positions || []).find(p => p.id === monChartCoin) || null;
-    if (openPos) coinTrades.unshift(openPos);
+    const cfgView = activeMonChartCfg();
+    const coinTrades = monDeskSim?.marks ? monDeskSim.marks : (st.demoTrades || []).filter(t => t.id === monChartCoin);
+    const openPos = monDeskSim?.marks ? null : ((st.account.positions || []).find(p => p.id === monChartCoin) || null);
+    const tradesToDraw = openPos ? [openPos, ...coinTrades] : coinTrades;
     Charts.drawCandleChart($('monChart'), {
-      bars: monCandles, trades: coinTrades, openPos,
-      candleType: $('mCandleType').value, model: st.config.model,
+      bars: monCandles, trades: tradesToDraw, openPos,
+      candleType: $('mCandleType').value, model: cfgView.model,
       viewStart: monViewStart, viewSize: monViewSize,
-      showVwap: st.config.model === 'ema_vwap',
+      showVwap: !!($('mDeskVw')?.checked || cfgView.model === 'ema_vwap'),
+      focusCrossTs: monDeskFocusTs, intervalMs: Strategy.MS[monChartTf] || 60000,
       crossX: cx, crossY: cy, hoverEl: $('monHover'),
     });
+    // Synced sub-panels: ATR 14, CVD 1m, ADX 14
+    const slice = monCandles.slice(monViewStart, monViewStart + monViewSize);
+    const panels = [];
+    if ($('mDeskAtr')?.checked) panels.push({ label: 'ATR 14', color: '#f4c96b', decimals: 4, get: b => b.atr });
+    if ($('mDeskCvd')?.checked && monDeskDeltas) panels.push({ label: 'CVD 1m (kontr.)', color: '#7ab3ff', decimals: 2, refLine: 0, get: b => monDeskDeltas.get(b.ts) ?? null });
+    if (cfgView.model === 'ema_adx') panels.push({ label: 'ADX 14', color: '#b793ff', decimals: 1, refLine: 22, get: b => b.adx });
+    Charts.drawMiniPanels($('monMini'), slice, panels, Number($('mDeskDepth')?.value) || 110);
   }
   Charts.attachChartController($('monChart'), $('monScroll'),
     () => ({
@@ -1240,6 +1434,8 @@
         emaSlow: Number($('bSlow').value) || 21,
         stAtr: Number($('bStAtr').value) || 4,
         stMult: Number($('bStMult').value) || 1.4,
+        macdSignal: Number($('bMacd')?.value) || 9,
+        adxMin: Number($('bAdx')?.value) || 20,
         exitMode: $('bExit').value,
         sizingMode: $('bSizing').value,
         marginPct: clampPct($('bMarginPct').value),
@@ -1473,6 +1669,10 @@
     if (!$('qPreset').children.length) {
       $('qPreset').innerHTML = Strategy.STRATEGY_PRESETS.map(p => `<option value="${esc(p.id)}" ${p.id === 'ema_9_21' ? 'selected' : ''}>${esc(p.label)}</option>`).join('');
     }
+    if ($('mDeskInd') && $('mDeskInd').children.length <= 1) {
+      $('mDeskInd').innerHTML = '<option value="">Według strategii</option>' +
+        Strategy.STRATEGY_PRESETS.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+    }
 
     if (!monInitialized) {
       monInitialized = true;
@@ -1493,6 +1693,7 @@
       $('mSlow').value = S.config.emaSlow || 21;
       $('mStAtr').value = S.config.stAtr || 4;
       $('mStMult').value = S.config.stMult || 1.4;
+      if ($('mMacd')) $('mMacd').value = S.config.macdSignal || 9;
       $('mAdx').value = S.config.adxMin || 20;
       $('mStopPct').value = S.config.stopPct || 1;
       $('mMaxPos').value = S.config.maxPositions || 5;
