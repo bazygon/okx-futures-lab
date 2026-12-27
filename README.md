@@ -14,8 +14,10 @@ Interaktywna aplikacja webowa do testowania wskaźników technicznych i symulacj
   - **wybór interwału czasowego (`1m`, `5m`, `15m`, `1H`, `4H`, `1D`)** bezpośrednio nad każdym wykresem,
   - krzyżyk (crosshair) z osią ceny/czasu, podgląd odległości między liniami (`Δ %`), świecące kółka w dokładnym miejscu przecięcia oraz czytelne markery `B` / `S` / `⇄`.
 - **AutoTest** — masowe porównanie wielu walut, interwałów i wszystkich 19 strategii z filtrowaniem, eksportem CSV oraz wbudowanym podglądem wykresu.
+- **Radar ML** — skaner trendów (`15m`, `1H`, `4H`) dla 18 płynnych rynków OKX z regresją logistyczną (`↑ %`), znacznikiem zmian (`✦`), wykresem 48 świec i lokalnym zapisem obserwacji.
+- **Pasek narzędzi wykresu (Chart Desk)** — w zakładce `Monitor (Demo)`: przełącznik dowolnego wskaźnika bez zmiany planu, **`VWAP UTC`**, **`ATR 14`**, **`CVD 1m`** (z publicznych transakcji OKX), **`Zestaw 1m`**, **`Dobierz wskaźnik do trendu`** (`ADX 14`), skok do **`Przecięcia`** oraz suwaki wysokości wykresu.
 - **Backtesty** — szczegółowy test wybranej waluty (1 dzień – 4 lata), krzywa kapitału, pełna tabela transakcji z przejściem do momentu wejścia na wykresie oraz historia zapisanych testów.
-- **Pełna dokumentacja w aplikacji** — zakładka `Dokumentacja` oraz plik [DOKUMENTACJA.md](DOKUMENTACJA.md).
+- **Przewodnik `❓ Jak to działa` oraz dokumentacja** — opis każdego przycisku, słownik pojęć, wyszukiwarka oraz instrukcja zapisywania i przenoszenia danych (`Eksport / Import JSON`).
 
 ## Prywatność i separacja danych użytkowników
 
