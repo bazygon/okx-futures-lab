@@ -453,3 +453,17 @@ tr.tf-group-row small { color: var(--mute); font-weight: 500; margin-left: 8px; 
   .live-canvas { height: 340px; }
   .hover-info { margin-left: 0; }
 }
+
+.ha-intro,.test-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ha-intro{justify-content:space-between;border-color:#337768;background:linear-gradient(115deg,#11322f,#111c2c)}
+.ha-intro p,.ha-intro h3{margin:4px 0}
+.test-tools{margin:8px 0 14px}
+#bCoins button[aria-pressed=true],#bAtrField input,#bMultField input{border-color:#64e7b6;color:#78edc6}
+#bFeedback:empty,#bCompare:empty{display:none}
+#bSummary,#bFeedback,#labProgress{font-size:14px;line-height:1.55;color:#86e6ce}
+#backtest details,#walletLab details{margin:14px 0}
+#backtest summary,#walletLab summary{cursor:pointer;color:#a6c4df;padding:6px 0}
+#walletLab .hint,#lab .muted{color:#a7bbcd;line-height:1.6;font-size:14px}
+#backtest [hidden]{display:none!important}
+#bCompare table{min-width:540px}
+#backtest #bCoins button{padding:6px 12px}

@@ -112,6 +112,7 @@
   // ---------------- Navigation ----------------
   function setTab(tab) {
     activeTab = tab;
+    if(tab==='backtest') refreshTest();
     document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.id === tab));
     document.querySelectorAll('.nav').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
     if (tab === 'monitor') {
@@ -429,6 +430,7 @@
       model: preset.model,
       emaFast: preset.emaFast,
       emaSlow: preset.emaSlow,
+      feeBps:5, slippageBps:3,
       stAtr: preset.stAtr || 4,
       stMult: preset.stMult || 1.4,
       macdSignal: preset.macdSignal || 9,
@@ -878,6 +880,12 @@
     };
   }
 
+  $('mApplyHa23').onclick = () => {
+    $('mTf').value = '1m'; monChartTf = '1m'; $('mChartTf').value = '1m';
+    $('mModel').value = 'ha_st'; $('mStAtr').value = 2; $('mStMult').value = 3; $('mExit').value = 'pure'; $('mCandleType').value = 'ha';
+    toggleParamInputs(); fetchMonitorCandles(true);
+    toast('Ustawiono Heikin Ashi + ST 2/3 (1 min) — kliknij „Zapisz ustawienia Demo”.');
+  };
   $('mApplyHa1').onclick = () => {
     $('mTf').value = '1m'; monChartTf = '1m'; $('mChartTf').value = '1m';
     $('mModel').value = 'ha_st'; $('mStAtr').value = 4; $('mStMult').value = 1.0; $('mExit').value = 'pure'; $('mCandleType').value = 'ha';
@@ -1419,11 +1427,58 @@
     sizingMode: $('bSizing').value, leverage: Number($('bLev').value), marginPct: clampPct($('bMarginPct').value),
   }, 'demo');
 
-  async function executeBacktestFromForm(tfOverride = null) {
-    if (tfOverride) $('bTf').value = tfOverride;
-    try {
-      $('bRunBtn').disabled = true;
-      const detail = await Engine.runSingleBacktest({
+  const testFields = ['Coin','Tf','Cap','Days','Lev','Model','Fast','Slow','StAtr','StMult','Macd','Adx','Exit','Sizing','MarginPct','Fee','Slip','End'];
+  const basket = ['BTC','ETH','SOL','ADA','PEPE'];
+  const haPreset = { Tf:'1m', Model:'ha_st', StAtr:2, StMult:3, Exit:'pure' };
+  const haExample = { ...haPreset, Cap:100, Days:7, Lev:3, Sizing:'leverage_compound', MarginPct:80, Fee:5, Slip:3, End:'' };
+  let running = false;
+  function refreshTest(){
+    const ha = $('bModel').value === 'ha_st';
+    $('bAtrField').hidden = $('bMultField').hidden = !ha;
+    $('bFast').closest('label').hidden = ha;
+    $('bMacd').closest('label').hidden = !['macd','ema_adx'].includes($('bModel').value);
+    const name = ha ? 'Heikin Ashi + Supertrend '+$('bStAtr').value+'/'+$('bStMult').value : $('bModel').selectedOptions[0]?.textContent;
+    $('bSummary').textContent = [name,$('bTf').value,$('bCap').value+' USD',$('bDays').value+' dni',$('bLev').value+'×',
+      'koszt na stronę '+$('bFee').value+' + '+$('bSlip').value+' pb', $('bEnd').value ? 'do '+$('bEnd').value.replace('T',' ')+' UTC':'do ostatniej pełnej świecy'].join(' · ');
+    for(const el of $('bCoins').children) el.setAttribute('aria-pressed',String(fullCoin(el.dataset.coin)===fullCoin($('bCoin').value)));
+  }
+  function applyTest(values) {
+    for(const k of testFields) if(Object.hasOwn(values,k)) $('b'+k).value = values[k];
+    bCandleType = $('bModel').value.startsWith('ha_')?'ha':'normal';
+    syncCushionUI('bMarginPct', 'bCushionInfo', () => $('bCap').value, () => $('bLev').value);
+    refreshTest();
+    if(!running) $('bFeedback').textContent = 'Ustawienia gotowe. Uruchom backtest lub porównaj 5 walut.';
+  }
+  function openTestHash(){
+    if(location.hash==='#lab'){setTab('lab');return;}
+    if(location.hash==='#ha23'){applyTest({...haExample,Coin:'BTC-USDT-SWAP'});setTab('backtest');return;}
+    if(!location.hash.startsWith('#test?'))return;
+    const params = new URLSearchParams(location.hash.slice(6)), values={};
+    for(const k of testFields){
+      const el=$('b'+k), v=params.get(k);
+      const probe=el.cloneNode(true);
+      probe.value=v??'';
+      if(v==null || (k==='Coin' && !/^[A-Z0-9]{1,30}-(USDT|USDC|USD|USDG)-SWAP$/.test(v))
+        || (k!=='End' && !v) || probe.value!==v || !probe.checkValidity()){
+        toast('Nieprawidłowy link do testu. Sprawdź ustawienia.',6000);return;
+      }
+      values[k]=v;
+    }
+    applyTest(values);
+    setTab('backtest');
+  }
+  function testPayload(){
+    for(const k of testFields){
+      const el=$('b'+k);
+      if(!el.checkValidity() || (k!=='End' && !el.value.trim())){
+        if(el.closest('details'))el.closest('details').open=true;
+        el.reportValidity();throw Error('Sprawdź pola formularza testu.');
+      }
+    }
+    if(!/^[A-Z0-9]{1,30}-(USDT|USDC|USD|USDG)-SWAP$/.test(fullCoin($('bCoin').value)))throw Error('Wybierz kontrakt z listy.');
+    const endAt=$('bEnd').value ? Date.parse($('bEnd').value+'Z') : Date.now();
+    if(!Number.isFinite(endAt)||endAt<=0||endAt>Date.now())throw Error('Podaj poprawny koniec okresu w UTC, bez przyszłych dat.');
+    return {
         id: fullCoin($('bCoin').value),
         timeframe: $('bTf').value,
         capital: Number($('bCap').value) || 40000,
@@ -1439,23 +1494,77 @@
         exitMode: $('bExit').value,
         sizingMode: $('bSizing').value,
         marginPct: clampPct($('bMarginPct').value),
-        candleType: tfOverride ? bCandleType : ($('bModel').value.startsWith('ha_') ? 'ha' : 'normal'),
-      });
-      bDetail = detail;
-      bSelectedRun = detail.runId;
-      if (!tfOverride) bCandleType = detail.candleType || 'normal';
-      bViewSize = Math.min(240, Math.max(30, detail.priceBars.length));
-      bViewStart = Math.max(0, detail.priceBars.length - bViewSize);
-      renderBackDetail();
-      await loadSavedHistories();
-      toast('✓ Backtest gotowy i zapisany lokalnie!');
-    } catch (e) {
-      toast(e.message, 6000);
-    } finally {
-      $('bRunBtn').disabled = false;
-    }
+        candleType: ($('bModel').value.startsWith('ha_') ? 'ha' : 'normal'),
+
+        feeBps:Number($('bFee').value),slippageBps:Number($('bSlip').value),endAt,
+        maxPositions:$('bSizing').value==='margin_slot'?5:1,
+    };
   }
-  $('bRunBtn').onclick = () => executeBacktestFromForm(null);
+  $('bShare').onclick = async () => {
+    try {
+      const cfg=testPayload();
+      const p = new URLSearchParams(testFields.map(k=>[k,k==='Coin'?cfg.id:$('b'+k).value]));
+      const link=location.origin+location.pathname+'#test?'+p;
+      try{await navigator.clipboard.writeText(link);toast('Skopiowano link do ustawień testu.');}
+      catch {window.prompt('Skopiuj link do ustawień',link);}
+    }catch(e){toast(e.message);}
+  };
+  $('qOpenHa').onclick=()=>{applyTest({...haExample,Coin:fullCoin($('qCoin').value)});setTab('backtest');};
+  $('bExample').onclick=()=>applyTest(haExample);
+  $('bPresetHa23').onclick=()=>applyTest(haPreset);
+  $('bCoins').onclick=e=>{if(e.target.dataset.coin)applyTest({Coin:fullCoin(e.target.dataset.coin)});};
+  $('backtest').addEventListener('input',refreshTest);
+  for(const id of ['bPresetHa1','bPresetHa14','bPresetEma9'])$(id).addEventListener('click',refreshTest);
+  async function executeBacktestFromForm(tfOverride=null, multi=false) {
+    if(running)return;
+    if(tfOverride)$('bTf').value=tfOverride;
+    refreshTest();
+    const status=$('bFeedback'), compare=$('bCompare');
+    try{
+      const payload=testPayload();
+      const ids=multi?basket.map(fullCoin):[payload.id];
+      running=true;
+      $('bRunBtn').disabled=$('bBatch').disabled=true;
+      compare.replaceChildren();
+      if(detachBackCtrl){detachBackCtrl();detachBackCtrl=null;}
+      bDetail=null;bSelectedRun=null;$('bResults').replaceChildren();
+      if(multi){
+        const caption=document.createElement('p');
+        caption.textContent='Każda waluta ma osobny kapitał. '+$('bSummary').textContent;
+        const table=document.createElement('table');
+        table.innerHTML='<thead><tr><th>Waluta</th><th>Saldo USD</th><th>Netto USD</th><th>Obsunięcie</th><th>Transakcje</th><th>Wykres</th></tr></thead><tbody></tbody>';
+        compare.append(caption,table);
+      }
+      let completed=0, last;
+      for(const [i,id] of ids.entries()){
+        status.textContent='Test '+(i+1)+'/'+ids.length+' · '+id;
+        const row=multi?compare.querySelector('tbody').insertRow():null;
+        if(row)row.insertCell().textContent=shortCoin(id);
+        try{
+          const r=await Engine.runSingleBacktest({...payload,id});
+          last=r; completed++;
+          if(row){
+            for(const val of [fmt(r.equity),fmt(r.net),pct(r.maxDrawdown),r.count])row.insertCell().textContent=val;
+            row.cells[2].className=cls(r.net);
+            const view=document.createElement('button');view.textContent='Pokaż';view.className='secondary';
+            const runId=r.runId;
+            view.onclick=async()=>{await loadBackDetail(runId);status.textContent='Wynik poniżej · '+id;$('bResults').scrollIntoView({behavior:'smooth'});};
+            row.insertCell().append(view);
+          }
+        }catch(e){if(!row)throw e;const cell=row.insertCell();cell.colSpan=5;cell.textContent=e.message;}
+      }
+      if(last && completed){
+        bDetail=last;bSelectedRun=last.runId;bCandleType=last.candleType;
+        bViewSize=Math.min(240,last.priceBars.length);bViewStart=Math.max(0,last.priceBars.length-bViewSize);
+        renderBackDetail();
+        await loadSavedHistories();
+      }
+      status.textContent='Ukończono '+completed+'/'+ids.length+' testów.'+(last?' Wynik poniżej · '+last.id+' · '+last.label:' Sprawdź dostęp do OKX.');
+    }catch(e){status.textContent=e.message;toast(e.message,6000);}
+    finally{running=false;$('bRunBtn').disabled=$('bBatch').disabled=false;}
+  }
+  $('bRunBtn').onclick=()=>executeBacktestFromForm();
+  $('bBatch').onclick=()=>executeBacktestFromForm(null,true);
 
   async function loadBackDetail(runId) {
     if (!runId) return;
@@ -1486,7 +1595,7 @@
         <div class="chart-top">
           <div>
             <h3>${esc(shortCoin(r.id))} · ${esc(r.label)} (${esc(r.timeframe)})</h3>
-            <p class="muted tiny">${dt(r.from)} – ${dt(r.to)} · ${r.bars} świec</p>
+            <p class="muted tiny">${dt(r.from)} – ${dt(r.to)} · ${r.bars} świec · ${r.feeBps??5} + ${r.slippageBps??2} pb na stronę</p>
           </div>
           <div class="chart-controls-inline">
             <select id="bChartTf" class="tf-sel" title="Przelicz wykres na innym interwale">
@@ -1566,6 +1675,8 @@
         $('bLev').value = String(r.leverage || 10);
         $('bCap').value = r.startBalance;
         $('bDays').value = r.days || 3;
+        applyTest({Fee:r.feeBps??5,Slip:r.slippageBps??2,Macd:r.macdSignal??9,Adx:r.adxMin??20,
+          End:new Date(r.to+Strategy.MS[r.timeframe]).toISOString().slice(0,16)});
         executeBacktestFromForm($('bChartTf').value);
       };
       $('bCandleSel').onchange = () => { bCandleType = $('bCandleSel').value; drawBackCharts(); };
@@ -1585,7 +1696,10 @@
         row.onclick = () => {
           const t = r.trades[Number(row.dataset.idx)];
           const idx = Charts.barIndex(r.priceBars.map(z => z[0]), t.time);
-          bViewStart = Math.max(0, idx - Math.floor(bViewSize / 3));
+          const exit = Charts.barIndex(r.priceBars.map(z => z[0]), t.exitTime);
+          bViewSize = Math.min(r.priceBars.length, [60,120,240,500,1000].find(n=>n>=exit-idx+25) || r.priceBars.length);
+          bViewStart = Math.max(0, Math.min(r.priceBars.length-bViewSize,Math.floor((idx+exit-bViewSize)/2)));
+          $('bZoomSel').value = bViewSize === r.priceBars.length?'ALL':String(bViewSize);
           drawBackPriceOnly();
           $('backChart').scrollIntoView({ behavior: 'smooth', block: 'center' });
         };
@@ -1819,6 +1933,9 @@
   Engine.subscribe(render);
   loadSavedHistories().then(() => {
     render();
+    refreshTest();
+    openTestHash();
+    window.addEventListener('hashchange', openTestHash);
     Engine.startLoop();
   });
   setInterval(() => { $('clock').textContent = tm(Date.now()); }, 1000);

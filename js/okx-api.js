@@ -6,7 +6,7 @@
 (function (global) {
   'use strict';
 
-  const HOSTS = ['https://www.okx.com', 'https://openapi.okx.com'];
+  const HOSTS = ['https://www.okx.com', 'https://openapi.okx.com', 'https://eea.okx.com'];
   let activeHostIdx = 0;
   let lastReqAt = 0;
   const liveCandleCache = new Map();
@@ -95,14 +95,14 @@
   async function getLiveCandles(id, tf, wantLimit = 300) {
     const bar = Strategy.normalizeTimeframe(tf, '1m');
     const ms = Strategy.MS[bar];
-    const key = `${id}|${bar}`;
+    const key = `${id}|${bar === '1D' ? '1Dutc' : bar}`;
     const old = liveCandleCache.get(key);
     const lastClosedTs = Math.floor(Date.now() / ms) * ms - ms;
     if (old && old.length >= 120 && old[old.length - 1].ts >= lastClosedTs && Date.now() - (old._fetchedAt || 0) < 12000) {
       return old;
     }
 
-    const batch = Strategy.candles(await apiGet('/api/v5/market/candles', { instId: id, bar, limit: 300 }));
+    const batch = Strategy.candles(await apiGet('/api/v5/market/candles', { instId: id, bar: bar === '1D' ? '1Dutc' : bar, limit: 300 }));
     let merged = [...new Map([...(old || []), ...batch].map(x => [x.ts, x])).values()]
       .sort((a, b) => a.ts - b.ts)
       .slice(-Math.max(400, wantLimit));
@@ -110,7 +110,7 @@
     if (wantLimit > 300 && merged.length < wantLimit && merged.length > 0) {
       try {
         const older = Strategy.candles(await apiGet('/api/v5/market/history-candles', {
-          instId: id, bar, limit: 300, after: String(merged[0].ts),
+          instId: id, bar: bar === '1D' ? '1Dutc' : bar, limit: 300, after: String(merged[0].ts),
         }));
         merged = [...new Map([...older, ...merged].map(x => [x.ts, x])).values()]
           .sort((a, b) => a.ts - b.ts)
@@ -125,17 +125,16 @@
   async function fetchHistory({ id, tf, startAt, endAt }, onProgress = null) {
     const bar = Strategy.normalizeTimeframe(tf, '5m');
     const ms = Strategy.MS[bar];
-    const warmup = Math.max(80 * ms, (bar === '1m' ? 80 : 120) * ms);
+    const warmup = 120 * ms;
     const target = startAt - warmup;
     const expected = Math.max(10, Math.floor((endAt - startAt) / ms));
-    const cacheKey = `${id}|${bar}`;
+    const cacheKey = `${id}|${bar === '1D' ? '1Dutc' : bar}`;
 
     const rows = new Map();
     try {
       const cached = await Storage.getCandleCache(cacheKey);
       if (cached && Array.isArray(cached.bars)) {
-        const isFreshRange = Date.now() - endAt < 3600000;
-        if (!isFreshRange || Date.now() - (cached.updated || 0) < 6 * 3600000) {
+        if (cached.bars.length) {
           for (const x of cached.bars) {
             if (x.ts >= target - 86400000 && x.ts <= endAt + 86400000) rows.set(x.ts, x);
           }
@@ -149,20 +148,20 @@
       return c;
     };
 
-    const existingKeys = [...rows.keys()].sort((a, b) => a - b);
-    const hasStart = existingKeys.length > 0 && existingKeys[0] <= startAt + ms * 3;
-    const hasEnd = existingKeys.length > 0 && existingKeys[existingKeys.length - 1] >= endAt - ms * 3;
-    const coverage = countInWindow() / Math.max(1, expected);
-
-    if (!(hasStart && hasEnd && coverage >= 0.92)) {
-      let after = endAt;
+    // Only confirmed bars are cached. Fill holes instead of trusting percentage coverage.
+    let cursor = endAt;
+    while (cursor > target && rows.has(cursor - ms)) cursor -= ms;
+    if (cursor > target) {
+      let after = cursor;
       const maxPages = Math.min(100, Math.ceil((expected + 150) / 280) + 12);
       let pages = 0;
       while (pages < maxPages) {
+        while (after > target && rows.has(after - ms)) after -= ms;
+        if (after <= target) break;
         let batch = [];
         try {
           batch = Strategy.candles(await apiGet('/api/v5/market/history-candles', {
-            instId: id, bar, limit: 300, after: String(after),
+            instId: id, bar: bar === '1D' ? '1Dutc' : bar, limit: 300, after: String(after),
           }));
         } catch (e) {
           if (pages === 0) throw e;

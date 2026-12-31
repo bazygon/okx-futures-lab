@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OKX Futures Lab — Tester Strategii i Symulator Demo</title>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=261231a">
 </head>
 <body>
 <header class="top">
   <div class="brand">
     <div class="logo">F<span>↗</span></div>
     <div>
-      <h1>OKX Futures Lab <span class="ver">WEB 3.0</span></h1>
+      <h1>OKX Futures Lab <span class="ver">WEB 3.1</span></h1>
       <p>Tester wskaźników i konto Demo · przecięcia, Heikin Ashi, podział kapitału na 5 pozycji</p>
     </div>
   </div>
@@ -31,6 +31,7 @@
     <button class="nav" data-tab="positions">▤ Pozycje i historia</button>
     <button class="nav" data-tab="autotest">⚡ AutoTest</button>
     <button class="nav" data-tab="backtest">◉ Backtesty</button>
+    <button class="nav" data-tab="lab">LAB · 8 portfeli</button>
     <button class="nav" data-tab="radar">📡 Radar ML</button>
     <button class="nav" data-tab="guide">❓ Jak to działa</button>
     <button class="nav" data-tab="docs">📘 Dokumentacja</button>
@@ -74,10 +75,15 @@
       <div class="headline">
         <div>
           <h2>Szybki test i dobór najlepszego filtra</h2>
-          <p>Sprawdź walutę lub przetestuj naraz kilka walut, interwałów i 19 strategii na prawdziwych świecach OKX.</p>
+          <p>Sprawdź walutę lub przetestuj naraz kilka walut, interwałów i 20 strategii na prawdziwych świecach OKX.</p>
         </div>
       </div>
 
+      <article class="panel ha-intro">
+        <div><h3>Heikin Ashi + Supertrend 2/3</h3>
+        <p>1 min · 100 USD · 7 dni · 3× · 80% salda. Możesz zmienić każdy parametr przed startem.</p></div>
+        <button id="qOpenHa" class="primary">Otwórz test HA 2/3 →</button>
+      </article>
       <article class="panel">
         <div class="form-grid grid-4">
           <label>Waluta
@@ -175,7 +181,7 @@
         </div>
 
         <div class="actions big-actions">
-          <button class="primary" id="qBtnBest">⚡ Ustaw najlepszy filtr (test 6 walut × 19 strategii)</button>
+          <button class="primary" id="qBtnBest">⚡ Ustaw najlepszy filtr (test 6 walut × 20 strategii)</button>
           <button class="secondary" id="qBtnSingle">▶ Testuj wybraną walutę</button>
           <button class="danger hidden" id="qBtnStop">Zatrzymaj</button>
         </div>
@@ -371,6 +377,7 @@
             <p>Wybierz do 5 walut, wskaźnik i określ jak podzielić kapitał, aby otworzyć nawet 5 pozycji jednocześnie.</p>
           </div>
           <div class="actions">
+            <button class="secondary" id="mApplyHa23">HA 2/3 (1m)</button>
             <button class="secondary" id="mApplyHa1">HA 4/1.0 (1m)</button>
             <button class="secondary" id="mApplyHa14">HA 4/1.4 (1m)</button>
             <button class="secondary" id="mApplyEma9">EMA 9/21 (1m)</button>
@@ -688,7 +695,7 @@
       <div class="headline">
         <div>
           <h2>AutoTest · porównanie wielu walut i strategii</h2>
-          <p>Testuj równocześnie wybrane waluty, różne interwały i wszystkie 19 wskaźników z wbudowanym podglądem wykresu.</p>
+          <p>Testuj równocześnie wybrane waluty, różne interwały i wszystkie 20 wskaźników z wbudowanym podglądem wykresu.</p>
         </div>
       </div>
 
@@ -863,6 +870,14 @@
       </div>
 
       <article class="panel">
+        <div class="test-tools">
+          <button class="primary" id="bPresetHa23">HA 2/3 · 1 min</button>
+          <button class="secondary" id="bExample">Ustaw przykład za 100 USD</button>
+          <button class="secondary" id="bShare">Kopiuj link z ustawieniami</button>
+        </div>
+        <p class="muted tiny">2/3 oznacza okres ATR 2 i mnożnik 3. Sygnał powstaje po zamknięciu świecy, a symulacja używa ceny otwarcia kolejnej zwykłej świecy. W trybie „Tylko przecięcia” pomijamy SL, TP i likwidację.</p>
+        <p id="bSummary" aria-live="polite"></p>
+        <div id="bCoins" class="test-tools"><button data-coin="BTC" class="secondary">BTC</button><button data-coin="ETH" class="secondary">ETH</button><button data-coin="SOL" class="secondary">SOL</button><button data-coin="ADA" class="secondary">ADA</button><button data-coin="PEPE" class="secondary">PEPE</button></div>
         <div class="form-grid grid-5">
           <label>Waluta <input id="bCoin" list="instrumentList" value="BTC-USDT-SWAP"></label>
           <label>Interwał
@@ -900,11 +915,11 @@
               <input id="bSlow" type="number" min="3" max="200" value="21">
             </div>
           </label>
-          <label>HA ST (ATR / mnożnik)
-            <div class="pair-input">
-              <input id="bStAtr" type="number" min="1" max="50" value="4">
-              <input id="bStMult" type="number" min="0.2" max="10" step="0.1" value="1.4">
-            </div>
+          <label id="bAtrField">Supertrend · okres ATR
+            <input id="bStAtr" type="number" min="1" max="50" value="4" required>
+          </label>
+          <label id="bMultField">Supertrend · mnożnik
+            <input id="bStMult" type="number" min="0.2" max="10" step="0.1" value="1.4" required>
           </label>
           <label>MACD · sygnał / ADX min.
             <div class="pair-input">
@@ -943,6 +958,7 @@
           <span class="cushion-info muted tiny" id="bCushionInfo"></span>
         </div>
         <div class="actions">
+          <button class="secondary" id="bBatch">Porównaj 5 walut</button>
           <button class="primary" id="bRunBtn">▶ Uruchom backtest</button>
           <button class="secondary" id="bPresetHa1">HA 4/1.0</button>
           <button class="secondary" id="bPresetHa14">HA 4/1.4</button>
@@ -951,6 +967,16 @@
           <span class="status-text" id="bStatus">Gotowy</span>
         </div>
         <div class="progress big-progress"><div id="bProgBar"></div></div>
+        <details id="bCosts"><summary>Koszty i koniec okresu</summary>
+          <div class="form-grid grid-3">
+            <label>Prowizja na stronę (pb)<input id="bFee" type="number" min="0" max="50" step="0.1" value="5" required></label>
+            <label>Poślizg na stronę (pb)<input id="bSlip" type="number" min="0" max="100" step="0.1" value="3" required></label>
+            <label>Koniec (UTC, bez tej świecy)<input id="bEnd" type="datetime-local"></label>
+          </div>
+          <p>1 pb = 0,01%. Puste pole czasu oznacza ostatnią zamkniętą świecę. Koniec zaokrąglamy w dół do interwału. Przy 1 min limit to 18 dni. Bez fundingu.</p>
+        </details>
+        <p id="bFeedback" role="status"></p>
+        <div id="bCompare" style="overflow:auto"></div>
       </article>
 
       <div id="bResults"></div>
@@ -967,6 +993,40 @@
     </section>
 
     <!-- =================== TAB 6: RADAR ML =================== -->
+    <section id="lab" class="tab">
+      <article class="panel">
+        <h2>LAB · Porównanie strategii z ML i bez ML</h2>
+        <p>5 walut · 15 min · 60 dni historii + niezależny test od uruchomienia. Pierwsze pobranie ok. 86 tys. świec może potrwać kilka minut.</p>
+        <div class="test-tools">
+          <button class="primary" id="labStart">Uruchom LAB</button>
+          <button class="secondary" id="labPause" disabled>Wstrzymaj</button>
+          <button class="secondary" id="labReset">Nowy test</button>
+          <span id="labProgress" role="status"></span>
+        </div>
+        <p class="muted">Obliczenia trwają w otwartej karcie. Po przerwie kliknij „Wznów LAB”. Wyniki zostają w tej przeglądarce. LAB działa niezależnie od Demo.</p>
+      </article>
+      <section class="panel" id="walletLab" style="padding:18px;margin:12px 0;border:1px solid #293849;border-radius:14px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+<h3 style="margin:0">8 portfeli testowych · 40 000 USD każdy</h3>
+<select id="walletMode" aria-label="Okres portfeli"><option value="live">Od uruchomienia</option><option value="history" selected>Historia · 60 dni</option></select>
+</div>
+<p class="hint" id="walletStatus" role="status">Uruchom test, aby pobrać notowania.</p>
+<div id="walletGrid" style="overflow:auto"></div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px">
+<strong>Wynik portfela</strong><select id="walletChoice" aria-label="Szczegóły portfela"></select><span class="hint" id="walletNote"></span></div>
+<div id="walletCurve"></div>
+<p class="hint" id="walletInsight"></p>
+<details><summary style="cursor:pointer">Wynik według waluty</summary><div id="walletMarkets" style="overflow:auto"></div></details>
+<details><summary style="cursor:pointer">Otwarte pozycje i 20 ostatnich zamknięć</summary><div style="overflow:auto" id="walletDeals"></div></details>
+<details style="margin-top:10px"><summary style="cursor:pointer">Wyniki dzienne · dni UTC</summary><div style="overflow:auto;max-height:300px" id="walletDays"></div></details>
+<details style="margin-top:10px"><summary style="cursor:pointer">Jak porównujemy strategie?</summary>
+<p class="hint">Wyłącznie symulacja. BTC, ETH, SOL, PEPE i ADA · świece 15m · EMA 9/21 lub MACD 12/26/9. Trend pochodzi z ostatniej zamkniętej godziny. Brak wejść oznacza brak danych o skuteczności. Wszystkie warianty działają niezależnie od blokad Demo.</p>
+<p class="hint">Sygnał po zamknięciu świecy, symulowana realizacja na następnym otwarciu, rozliczenie po otrzymaniu całej świecy. Po przerwie LAB odtwarza dostępne świece. Nominał do 10% kapitału na rynek i 50% łącznie przy wejściu. Stop 1% ceny, wyjście na przeciwnym przecięciu. Po spadku kapitału o 2% od początku dnia UTC blokujemy dalsze wejścia do północy. Koszt na stronę 0,05% prowizji i 0,03% poślizgu. Bez fundingu, spreadu, likwidacji i zaokrąglania kontraktów.</p>
+<p class="hint">Co tydzień każdy rynek i wskaźnik dostaje osobny model regresji logistycznej. Uczymy na 90 dniach zamkniętych wyników przecięć po kosztach. Kolejne 21 dni tworzy rozkład ocen do rankingu. ML 55% wymaga oceny co najmniej 0,55. To wynik modelu, nie gwarantowane prawdopodobieństwo.</p>
+<p class="hint">Wielkość wg ML to 25%, 50% lub 100% standardowej pozycji przy ocenach poniżej 45%, 45–55% i od 55%. Ranking dopuszcza górną połowę ocen. Najlepsze 10% dostaje pełną wielkość, kolejne 15% połowę, kolejne 25% jedną piątą. Wariant ATR po ruchu o 0,5% na korzyść przesuwa stop o 2 ATR od zamknięcia, ze skutkiem od kolejnej świecy.</p>
+<p class="hint">Kapitał zawiera otwarte pozycje wycenione po kosztach zamknięcia. Obsunięcie mierzymy po każdej świecy. Kolumna „Pominięte” obejmuje filtry i limity. Historia jest osobnym testem odniesienia z chwili uruchomienia.</p></details>
+</section>
+    </section>
     <section id="radar" class="tab">
       <div class="headline">
         <div>
@@ -1180,10 +1240,10 @@
           <div class="guide-item"><span class="guide-btn-tag">Waluta / Kapitał / Okres / Interwał</span><p>Parametry do testu jednej waluty (przycisk <b>Testuj wybraną walutę</b>). Okres możesz wybrać ręcznie od <code>1</code> do <code>1460</code> dni albo szybkim przyciskiem (<code>1 dzień</code> … <code>4 lata</code>).</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Dźwignia / Wielkość pozycji</span><p>Określa, jak duża będzie każda pozycja w teście: <b>Procent składany</b> (rośnie/maleje razem z saldem), <b>Stała</b> (zawsze od kapitału startowego), <b>Podział na sloty (1/5)</b> lub <b>Ryzyko % / SL</b>.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Zasada wejścia i wyjścia</span><p><b>Tylko przecięcia</b> (bez Stop Lossów — odwracanie na przeciwnym przecięciu), <b>Przecięcie + Stop Loss</b>, <b>Przecięcie + SL / TP</b> albo <b>Tylko SL / TP</b>.</p></div>
-          <div class="guide-item"><span class="guide-btn-tag">Wybrany wskaźnik</span><p>Lista wszystkich 19 strategii (EMA, Heikin Ashi + Supertrend, Heikin Ashi + EMA, MACD, ADX, VWAP, Trend HTF) używana przy teście jednej waluty.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Wybrany wskaźnik</span><p>Lista wszystkich 20 strategii (EMA, Heikin Ashi + Supertrend, Heikin Ashi + EMA, MACD, ADX, VWAP, Trend HTF) używana przy teście jednej waluty.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Poduszka (50/50 … 100% FULL)</span><p>Szybki wybór, jaki procent kapitału wchodzi w pozycję, a jaki zostaje jako bezpieczna rezerwa. Obok od razu widać kwoty w USD.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Tylko 1 min / 1m+5m+15m / 15m+1H+4H</span><p>Skróty zaznaczające gotowy zestaw interwałów do zbiorczego testu „najlepszy filtr”.</p></div>
-          <div class="guide-item"><span class="guide-btn-tag primary-tag">⚡ Ustaw najlepszy filtr</span><p>Uruchamia duży, prawdziwy test: <b>6 walut (BTC, ETH, SOL, XRP, DOGE, ADA) × zaznaczone interwały × 19 strategii</b>. Na końcu pokazuje pełny ranking liderów. Zapisuje się automatycznie!</p></div>
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">⚡ Ustaw najlepszy filtr</span><p>Uruchamia duży, prawdziwy test: <b>6 walut (BTC, ETH, SOL, XRP, DOGE, ADA) × zaznaczone interwały × 20 strategii</b>. Na końcu pokazuje pełny ranking liderów. Zapisuje się automatycznie!</p></div>
           <div class="guide-item"><span class="guide-btn-tag">▶ Testuj wybraną walutę</span><p>Testuje tylko jedną walutę i jeden wskaźnik wpisane wyżej. Wynik od razu zapisuje się w historii <b>Backtesty</b>.</p></div>
           <div class="guide-item"><span class="guide-btn-tag danger-tag">Zatrzymaj</span><p>Przerywa trwający test wielorynkowy w bezpiecznym momencie.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Najlepsze ogólnie / wg interwałów</span><p>Przełącza widok rankingu: albo jedna wspólna tabela, albo wyniki pogrupowane osobno dla <code>1m</code>, <code>5m</code>, <code>15m</code> itd.</p></div>
@@ -1199,7 +1259,7 @@
         <div class="guide-list">
           <div class="guide-item"><span class="guide-btn-tag">↻ Odśwież teraz</span><p>Wymusza natychmiastowe pobranie świeżych cen i świec z OKX oraz przeliczenie sygnałów.</p></div>
           <div class="guide-item"><span class="guide-btn-tag danger-tag">Zamknij pozycje DEMO</span><p>Natychmiast zamyka wszystkie aktualnie otwarte pozycje Demo po bieżącej cenie i wyłącza automat DEMO.</p></div>
-          <div class="guide-item"><span class="guide-btn-tag">HA 4/1.0 / HA 4/1.4 / EMA 9/21</span><p>Szybkie przyciski ustawiające popularną strategię jednym kliknięciem. <b>Pamiętaj:</b> potem kliknij <b>Zapisz ustawienia Demo</b>!</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">HA 2/3 / HA 4/1.0 / HA 4/1.4 / EMA 9/21</span><p>Szybkie przyciski ustawiające popularną strategię jednym kliknięciem. <b>Pamiętaj:</b> potem kliknij <b>Zapisz ustawienia Demo</b>!</p></div>
           <div class="guide-item"><span class="guide-btn-tag">+ Dodaj / × przy walucie</span><p>Dodaje lub usuwa walutę z listy obserwowanych (maksymalnie <b>5 walut jednocześnie</b>). Możesz wpisać samo <code>SOL</code> lub pełny symbol <code>SOL-USDT-SWAP</code>.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Interwał skanera / Strategia / Tryb wyjścia</span><p>Ustawiają reguły według których automat Demo podejmuje decyzje o otwarciu i zamknięciu pozycji.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Wielkość pozycji → Podział na sloty</span><p><b>Zalecane!</b> Uruchamia poniższy panel podziału kapitału, dzięki któremu otworzysz nawet <b>5 pozycji jednocześnie</b> zamiast jednej za cały kapitał.</p></div>
@@ -1229,10 +1289,10 @@
       <!-- 8. Zakładka AutoTest -->
       <article class="panel guide-section" id="g-autotest">
         <h3>8. Zakładka ⚡ AutoTest</h3>
-        <p class="guide-sub">Masowa porównywarka do 12 własnych walut × wybrane interwały × wszystkie 19 strategii.</p>
+        <p class="guide-sub">Masowa porównywarka do 12 własnych walut × wybrane interwały × wszystkie 20 strategii.</p>
         <div class="guide-list">
           <div class="guide-item"><span class="guide-btn-tag">Koszyk: Mix / Top 3 / Tańsze</span><p>Wstawia gotową listę walut do pola testowanego koszyka (możesz też wpisać własne, oddzielone przecinkiem, do 12 sztuk).</p></div>
-          <div class="guide-item"><span class="guide-btn-tag primary-tag">▶ Uruchom AutoTest</span><p>Pobiera historyczne świece z OKX dla każdej waluty i interwału, przelicza wszystkie 19 strategii i automatycznie zapisuje cały raport w pamięci przeglądarki.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag primary-tag">▶ Uruchom AutoTest</span><p>Pobiera historyczne świece z OKX dla każdej waluty i interwału, przelicza wszystkie 20 strategii i automatycznie zapisuje cały raport w pamięci przeglądarki.</p></div>
           <div class="guide-item"><span class="guide-btn-tag danger-tag">Zatrzymaj</span><p>Przerywa aktualnie trwający AutoTest.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Lista historii (obok Eksport CSV)</span><p>Pozwala wrócić do każdego wcześniejszego AutoTestu zapisanego w Twojej przeglądarce.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Eksport CSV</span><p>Pobiera całą tabelę wyników AutoTestu do Excela / Google Sheets.</p></div>
@@ -1247,7 +1307,7 @@
         <p class="guide-sub">Szczegółowa symulacja jednej wybranej waluty z wykresem ceny, krzywą kapitału i listą wszystkich transakcji.</p>
         <div class="guide-list">
           <div class="guide-item"><span class="guide-btn-tag primary-tag">▶ Uruchom backtest</span><p>Pobiera dane z OKX dla wybranego okresu (1 dzień – 4 lata; maks. <code>26 000</code> świec na test), liczy transakcje i zapisuje wynik w historii poniżej.</p></div>
-          <div class="guide-item"><span class="guide-btn-tag">HA 4/1.0 / HA 4/1.4 / EMA 9/21</span><p>Szybkie ustawienie gotowych parametrów strategii przed uruchomieniem testu.</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">HA 2/3 / HA 4/1.0 / HA 4/1.4 / EMA 9/21</span><p>Szybkie ustawienie gotowych parametrów strategii przed uruchomieniem testu.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">→ Do Demo</span><p>Kopiuje aktualnie ustawioną strategię z Backtestów prosto do zakładki <b>Monitor (Demo)</b>.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Kliknięcie wiersza transakcji</span><p>W tabeli transakcji pod wykresem kliknij dowolny wiersz — wykres automatycznie przewinie się dokładnie do momentu otwarcia tej transakcji!</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Otwórz (Historia zapisanych backtestów)</span><p>Otwiera wcześniej zapisany test z Twojej przeglądarki wraz z wykresem i listą transakcji (zostaje nawet po zamknięciu i ponownym otwarciu strony).</p></div>
@@ -1263,7 +1323,7 @@
           <div class="guide-item"><span class="guide-btn-tag primary-tag">Radar ML (18 rynków × 3 TF)</span><p>Skanuje płynne kontrakty OKX na interwałach <code>15m</code>, <code>1H</code> i <code>4H</code>. Pokazuje kierunek trendu (<code>↗ wzrost</code>, <code>↘ spadek</code>, <code>→ bok</code>), zmianę na ostatniej świecy (<code>✦</code>) oraz prawdopodobieństwo wzrostu kolejnej świecy (<code>↑ %</code>). Zapisuje obserwacje lokalnie w Twojej przeglądarce.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Filtry: Zmiany / Zgodny trend / ML lepszy</span><p>Zawężają tabelę Radaru do rynków, gdzie właśnie zmienił się trend, wszystkie 3 interwały idą w tę samą stronę albo model ML miał lepszą trafność i niższy błąd Briera niż EMA 9/21 i stałe 50%.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Wykres ze wskaźnikami</span><p>Przenosi wybraną walutę i interwał z Radaru prosto na główny wykres w zakładce <b>Monitor (Demo)</b>.</p></div>
-          <div class="guide-item"><span class="guide-btn-tag">Zestaw 1m / Wskaźnik na wykresie</span><p>Nad wykresem w <b>Monitor (Demo)</b> możesz podejrzeć dowolną z 19 strategii bez zmiany swojego planu Demo albo jednym kliknięciem włączyć <b>Zestaw 1m</b> (EMA 9/21 + VWAP UTC + ATR 14).</p></div>
+          <div class="guide-item"><span class="guide-btn-tag">Zestaw 1m / Wskaźnik na wykresie</span><p>Nad wykresem w <b>Monitor (Demo)</b> możesz podejrzeć dowolną z 20 strategii bez zmiany swojego planu Demo albo jednym kliknięciem włączyć <b>Zestaw 1m</b> (EMA 9/21 + VWAP UTC + ATR 14).</p></div>
           <div class="guide-item"><span class="guide-btn-tag">VWAP UTC / ATR 14 / CVD 1m</span><p>Dodatkowe wskaźniki na wykresie: <b>VWAP UTC</b> rysuje żółtą średnią ważoną wolumenem od początku doby UTC, <b>ATR 14</b> pokazuje zmienność w dolnym panelu, a <b>CVD 1m</b> rysuje skumulowaną deltę kupna/sprzedaży z prawdziwych transakcji OKX.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Dobierz wskaźnik do trendu</span><p>Rozwijana mini-porównywarka nad wykresem w Monitorze: sprawdza automatycznie (po <code>ADX 14</code>), czy rynek jest w trendzie czy w boku, i porównuje m.in. EMA, MACD, HA+ST oraz powrót do EMA na ostatnich świecach — bez ruszania konta Demo.</p></div>
           <div class="guide-item"><span class="guide-btn-tag">Przecięcia (lista dat) / Wysokość ceny</span><p>Lista <b>Przecięcia</b> pozwala jednym kliknięciem przeskoczyć na wykresie do wybranego historycznego przecięcia (zaznaczonego złotym pierścieniem). Suwaki regulują wysokość wykresu ceny i dolnych paneli wskaźników.</p></div>
@@ -1348,12 +1408,12 @@
         </article>
 
         <article class="panel doc-card" id="doc-ind">
-          <h3>4. Wskaźniki i strategie (19 presetów)</h3>
+          <h3>4. Wskaźniki i strategie (20 presetów)</h3>
           <table>
             <thead><tr><th>Rodzina</th><th>Presety</th><th>Reguła sygnału</th></tr></thead>
             <tbody>
               <tr><td><b>EMA</b></td><td>5/10, 9/21, 12/26, 20/50, 34/89, 50/200</td><td>Przecięcie szybkiej i wolnej średniej EMA</td></tr>
-              <tr><td><b>HA + Supertrend</b></td><td>4/1.0, 4/1.4, 10/2.0, 10/3.0</td><td>Zmiana kierunku Supertrend na świecach Heikin Ashi</td></tr>
+              <tr><td><b>HA + Supertrend</b></td><td>2/3, 4/1.0, 4/1.4, 10/2.0, 10/3.0</td><td>Zmiana kierunku Supertrend na świecach Heikin Ashi</td></tr>
               <tr><td><b>HA + EMA</b></td><td>9/21, 21/50</td><td>Przecięcie EMA liczone na Heikin Ashi</td></tr>
               <tr><td><b>MACD</b></td><td>12/26/9, 5/13/5</td><td>Przecięcie linii MACD z linią Signal</td></tr>
               <tr><td><b>EMA + ADX</b></td><td>9/21 (20), 20/50 (25)</td><td>EMA tylko przy silnym trendzie (ADX ≥ próg)</td></tr>
@@ -1368,7 +1428,7 @@
         <article class="panel doc-card" id="doc-tabs">
           <h3>5. Opis wszystkich zakładek</h3>
           <ul>
-            <li><b>▶ Szybki test:</b> automatyczny ranking 6 walut × 19 strategii + szybki test 1 waluty + interaktywny wykres z wyjaśnieniem „dlaczego wygrała”.</li>
+            <li><b>▶ Szybki test:</b> automatyczny ranking 6 walut × 20 strategii + szybki test 1 waluty + interaktywny wykres z wyjaśnieniem „dlaczego wygrała”.</li>
             <li><b>◈ Monitor (Demo):</b> skaner na żywo (do 5 walut), podział kapitału na sloty, alerty dźwiękowe (i lektor PL) oraz wykres live.</li>
             <li><b>▤ Pozycje i historia:</b> podgląd otwartych pozycji Demo, zamkniętych transakcji i eksport do CSV.</li>
             <li><b>⚡ AutoTest:</b> masowe porównanie do 12 własnych walut, filtry, historia, eksport CSV oraz wykres bezpośrednio w tej zakładce.</li>
@@ -1395,14 +1455,15 @@
 </div>
 
 <datalist id="instrumentList"></datalist>
-<script src="./js/strategy.js"></script>
-<script src="./js/chart-analysis.js"></script>
-<script src="./js/radar.js"></script>
-<script src="./js/storage.js"></script>
-<script src="./js/okx-api.js"></script>
-<script src="./js/charts.js"></script>
-<script src="./js/engine.js"></script>
-<script src="./js/radar-panel.js"></script>
-<script src="./js/app.js"></script>
+<script src="./js/strategy.js?v=261231a"></script>
+<script src="./js/chart-analysis.js?v=261231a"></script>
+<script src="./js/radar.js?v=261231a"></script>
+<script src="./js/storage.js?v=261231a"></script>
+<script src="./js/okx-api.js?v=261231a"></script>
+<script src="./js/charts.js?v=261231a"></script>
+<script src="./js/engine.js?v=261231a"></script>
+<script src="./js/radar-panel.js?v=261231a"></script>
+<script src="./js/lab.js?v=261231a"></script>
+<script src="./js/app.js?v=261231a"></script>
 </body>
 </html>

@@ -182,6 +182,8 @@
 
   global.Storage = {
     getLocal, setLocal,
+    loadLab: () => idbOp('candles','readonly',s=>s.get('lab-wallets-v1')),
+    saveLab: data => idbOp('candles','readwrite',s=>s.put({key:'lab-wallets-v1',...data})),
     saveBacktest, getBacktest, deleteBacktest, listBacktests,
     saveAutoTest, getAutoTest, listAutoTests,
     getCandleCache, saveCandleCache,

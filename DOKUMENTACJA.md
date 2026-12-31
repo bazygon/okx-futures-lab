@@ -1,5 +1,15 @@
 # Kompletna Dokumentacja — OKX Futures Lab
 
+## Wersja 3.1 · testy do udostępnienia
+
+[Otwórz Heikin Ashi + Supertrend 2/3](https://bazygon.github.io/okx-futures-lab/#ha23) lub wybierz skrót na pierwszym ekranie. Formularz ustawi 1 min, 7 dni, 100 USD, 3×, 80% bieżącego salda i wyjścia na przecięciach. Sygnały liczymy na Heikin Ashi z okresem ATR 2 i mnożnikiem 3. Symulacja korzysta z cen otwarcia następnej zwykłej świecy i uwzględnia poślizg 3 pb oraz prowizję 5 pb na stronę. Bez fundingu. Tryb samych przecięć pomija też likwidację, SL i TP. To przykład techniczny, bez gwarancji zysku.
+
+1. Wybierz walutę i „Uruchom backtest” lub „Porównaj 5 walut”. BTC, ETH, SOL, ADA i PEPE dostają osobne salda. Kliknij „Pokaż”, a potem wiersz transakcji, aby zobaczyć jej otwarcie i zamknięcie.
+2. Przycisk HA 2/3 zmienia strategię, interwał i tryb wyjścia. Przycisk „Ustaw przykład za 100 USD” przywraca również parametry kapitału i kosztów.
+3. Aby powtórzyć okres na innym urządzeniu, wpisz koniec UTC w „Koszty i koniec okresu”. Bez daty okno przesuwa się wraz z czasem. Kliknij „Kopiuj link z ustawieniami”. Link zawiera parametry symulacji, w tym testowy kapitał. Nie zawiera danych Demo, historii, kluczy ani wyników. Otwiera formularz bez uruchamiania transakcji.
+
+[LAB · 8 portfeli](https://bazygon.github.io/okx-futures-lab/#lab) porównuje strategie na 5 rynkach, przy 15 min i 40 000 USD na każdy wariant. Po uruchomieniu liczy 60 dni historii, a osobno nowe świece w otwartej karcie. Modele regresji logistycznej są dopasowywane w osobnym wątku przeglądarki. Po powrocie kliknij „Wznów LAB”. Wyniki LAB są zapisywane lokalnie w IndexedDB i nie są częścią eksportu Demo. Działanie zależy od publicznych danych OKX. Aplikacja nie łączy się z prywatną stacją ani z rachunkiem giełdowym.
+
 Witaj w przewodniku użytkownika aplikacji **OKX Futures Lab** — narzędzia do testowania wskaźników technicznych i bezpiecznej symulacji handlu na kontraktach wieczystych OKX (`USDT-SWAP`).
 
 ---
@@ -17,7 +27,7 @@ Witaj w przewodniku użytkownika aplikacji **OKX Futures Lab** — narzędzia do
 
 ## 2. Szybki start w 4 krokach
 
-1. **Szybki test** — wybierz okres (np. `3 dni` lub `7 dni`), dźwignię, zaznacz interwały (`1m`, `5m`, `15m`) i kliknij **„Ustaw najlepszy filtr”**. Aplikacja przetestuje 6 walut i 19 strategii na prawdziwych świecach OKX.
+1. **Szybki test** — wybierz okres (np. `3 dni` lub `7 dni`), dźwignię, zaznacz interwały (`1m`, `5m`, `15m`) i kliknij **„Ustaw najlepszy filtr”**. Aplikacja przetestuje 6 walut i 20 strategii na prawdziwych świecach OKX.
 2. **Sprawdź wykres** — kliknij dowolny wiersz w rankingu. Obejrzyj przecięcia linii, zmień świece na **Heikin Ashi**, przybliż kółkiem myszy i sprawdź inne interwały (`1m` – `1D`).
 3. **Skopiuj do Demo** — kliknij **„Demo”** przy wybranej strategii, aby wysłać ją do zakładki **Monitor (Demo)**.
 4. **Podziel kapitał na 5 pozycji i włącz symulację** — w **Monitor (Demo)** ustaw podział kapitału (domyślnie **Równy podział: 20% na każdą z 5 walut**), kliknij **„Zapisz ustawienia Demo”**, a następnie **„Włącz auto DEMO”** w panelu bocznym.
@@ -27,7 +37,7 @@ Witaj w przewodniku użytkownika aplikacji **OKX Futures Lab** — narzędzia do
 ## 3. Opis zakładek
 
 ### ▶ Szybki test
-- **Ustaw najlepszy filtr** — uruchamia prawdziwy test porównawczy dla `BTC, ETH, SOL, XRP, DOGE, ADA` na wybranych interwałach i 19 wskaźnikach.
+- **Ustaw najlepszy filtr** — uruchamia prawdziwy test porównawczy dla `BTC, ETH, SOL, XRP, DOGE, ADA` na wybranych interwałach i 20 wskaźnikach.
 - **Testuj wybraną walutę** — szybki test jednej wybranej pary i wskaźnika.
 - **Ranking** — można sortować po każdej kolumnie, filtrować po interwale oraz przełączać widok: *Najlepsze ogólnie* / *Najlepsze wg interwałów*.
 - **Podgląd wykresu** — kliknij wiersz, aby zobaczyć interaktywny wykres z wyjaśnieniem *dlaczego strategia wygrała* oraz listą transakcji.
@@ -43,7 +53,7 @@ Witaj w przewodniku użytkownika aplikacji **OKX Futures Lab** — narzędzia do
 - Pozwala zamknąć pojedynczą pozycję, zamknąć wszystkie albo wyeksportować historię do pliku **CSV** (do Excela / Google Sheets).
 
 ### ⚡ AutoTest
-- Zaawansowane masowe porównanie **do 12 własnych walut** × wiele interwałów × wszystkie 19 strategii.
+- Zaawansowane masowe porównanie **do 12 własnych walut** × wiele interwałów × wszystkie 20 strategii.
 - Posiada filtry (waluta, interwał, wyszukiwarka nazwy), eksport CSV, historię zapisanych uruchomień oraz **wbudowany podgląd wykresu** bezpośrednio w zakładce AutoTest.
 
 ### ◉ Backtesty
@@ -91,7 +101,7 @@ Aby otworzyć **jednocześnie 5 pozycji** (a nie jedną, która zjada cały kapi
 
 ---
 
-## 6. Dostępne wskaźniki i strategie (19 presetów)
+## 6. Dostępne wskaźniki i strategie (20 presetów)
 
 | Rodzina | Presety | Jak generuje sygnał? |
 |---|---|---|

@@ -49,6 +49,7 @@
     { id: 'ema_20_50',       label: 'EMA 20/50',                 model: 'ema',       emaFast: 20, emaSlow: 50,  stAtr: 4,  stMult: 1.4, candleType: 'normal' },
     { id: 'ema_34_89',       label: 'EMA 34/89',                 model: 'ema',       emaFast: 34, emaSlow: 89,  stAtr: 10, stMult: 2.0, candleType: 'normal' },
     { id: 'ema_50_200',      label: 'EMA 50/200',                model: 'ema',       emaFast: 50, emaSlow: 200, stAtr: 10, stMult: 3.0, candleType: 'normal' },
+    { id: 'ha_st_2_3',       label: 'Heikin Ashi + ST 2/3',    model: 'ha_st',     emaFast: 9,  emaSlow: 21,  stAtr: 2,  stMult: 3.0, candleType: 'ha' },
     { id: 'ha_st_4_1',       label: 'Heikin Ashi + ST 4/1.0',    model: 'ha_st',     emaFast: 9,  emaSlow: 21,  stAtr: 4,  stMult: 1.0, candleType: 'ha' },
     { id: 'ha_st_4_14',      label: 'Heikin Ashi + ST 4/1.4',    model: 'ha_st',     emaFast: 9,  emaSlow: 21,  stAtr: 4,  stMult: 1.4, candleType: 'ha' },
     { id: 'ha_st_10_2',      label: 'Heikin Ashi + ST 10/2.0',   model: 'ha_st',     emaFast: 9,  emaSlow: 21,  stAtr: 10, stMult: 2.0, candleType: 'ha' },
@@ -862,4 +863,4 @@
     candles, heikinAshi, ema, calcATR, calcSupertrend, calcMACD, calcADX, calcRSI, calcSessionVWAPSeries,
     resample, computeSeries, evaluateLatest, backtest,
   };
-})(window);
+})(typeof window === 'undefined' ? self : window);

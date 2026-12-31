@@ -377,7 +377,7 @@
       const ms = Strategy.MS[tf];
       const capital = Math.max(1, Math.min(1e8, Number(body.capital) || 40000));
       const days = Math.max(1, Math.min(1460, Math.floor(Number(body.days) || 3)));
-      const endAt = Math.floor(Date.now() / ms) * ms;
+      const endAt = Math.floor(Math.min(body.endAt || Date.now(), Date.now()) / ms) * ms;
       const startAt = endAt - days * 86400000;
       const reqBars = Math.floor((endAt - startAt) / ms);
 
@@ -393,9 +393,15 @@
         emit();
       });
 
+      const sample = bars.filter(b => b.ts >= startAt && b.ts < endAt);
+      if (gapCount || sample.length !== reqBars || sample.some((b,i) => b.ts !== startAt + i*ms)) {
+        throw new Error('Niepełne dane ' + id + ' (' + sample.length + '/' + reqBars + '). Odczekaj chwilę i ponów test lub skróć okres.');
+      }
       backtestProgress = { id, received: reqBars, expected: reqBars, phase: 'Obliczanie strategii…' };
       if (onProgress) onProgress(backtestProgress);
-      const meta = instruments.get(id) || null;
+      if (!instruments.has(id)) instruments = await OkxApi.discoverInstruments();
+      const meta = instruments.get(id);
+      if (!meta) throw Error('Brak specyfikacji kontraktu ' + id + ' na OKX.');
       const btCfg = {
         ...Strategy.DEFAULT_STRATEGY,
         ...body,
@@ -420,6 +426,7 @@
         id,
         gapCount,
         created: Date.now(),
+        feeBps: btCfg.feeBps, slippageBps: btCfg.slippageBps,
         compareCompound,
         compareFixed,
         days,
