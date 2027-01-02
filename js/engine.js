@@ -447,9 +447,9 @@
     const tf = Strategy.normalizeTimeframe(params.tf || params.timeframe, '5m');
     const ms = Strategy.MS[tf];
     const days = Math.max(1, Math.min(1460, Math.floor(Number(params.days) || 3)));
-    const endAt = Math.floor(Date.now() / ms) * ms;
+    const endAt = params.endAt ? Math.floor(params.endAt/60000)*60000 : Math.floor(Date.now() / ms) * ms;
     const maxBars = tf === '1m' ? 20000 : tf === '5m' ? 20000 : 18000;
-    const effStart = Math.floor((endAt - Math.max(days * 86400000, ms * 60)) / ms) * ms;
+    const effStart = params.endAt ? endAt-days*86400000 : Math.floor((endAt - Math.max(days * 86400000, ms * 60)) / ms) * ms;
     const startAt = Math.floor((endAt - effStart) / ms) > maxBars ? endAt - maxBars * ms : effStart;
 
     const { bars } = await OkxApi.fetchHistory({ id, tf, startAt, endAt });
@@ -463,7 +463,7 @@
       maxPositions: params.sizingMode === 'margin_slot' ? (Number(params.maxPositions) || 5) : 1,
     };
     const res = Strategy.backtest(bars, btCfg, meta, { startAt, endAt });
-    return { ...res, id, days };
+    return { ...res, id, days, feeBps:btCfg.feeBps, slippageBps:btCfg.slippageBps };
   }
 
   // ---------- Multi-Coin / Multi-TF Optimizer (QuickTest & AutoTest) ----------
@@ -637,7 +637,7 @@
       const output = {
         run: runId, kind, created: j.created, finished: Date.now(), cancelled: !!j.cancelled,
         ids, timeframes, days, capital, leverage, sizingMode, marginPct, exitMode,
-        feeBps, slippageBps, markets, ranking, bestOverall: ranking[0] || null,
+        endAt, maxPositions, feeBps, slippageBps, markets, ranking, bestOverall: ranking[0] || null,
         bestByTf, bestLarge, bestSmall, rows: allRows, log: j.log,
       };
       await Storage.saveAutoTest(output);

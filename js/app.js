@@ -78,7 +78,7 @@
   let qBestSortDir = 'desc';
   let qSingleBacktest = null;
   let qpStrat = null;
-  let qpReport = null;
+  let qpReport = null, previewSeq = 0, autoPreviewSeq = 0;
   let qpCoin = 'BTC-USDT-SWAP';
   let qpData = null;
   let qpViewSize = 240;
@@ -497,6 +497,7 @@
 
   function renderQuickSingle() {
     const r = qSingleBacktest;
+    StrategyReport.mount($('qSingleCompare'),r);
     if (!r) return;
     $('qSinglePanel').classList.remove('hidden');
     $('qSingleTitle').textContent = `${shortCoin(r.id)} · ${r.label} (${r.timeframe}) · ${r.leverage}×`;
@@ -635,7 +636,17 @@
   }
 
   // ---------- QuickTest Interactive Preview Chart (with TF + HA + Zoom!) ----------
+  function reportSettings(report) {
+    return {endAt:report?.endAt||report?.created, feeBps:report?.feeBps??5, slippageBps:report?.slippageBps??2,
+      maxPositions:report?.maxPositions??5, stopMode:'percent', stopPct:1, rr:2};
+  }
   async function openStrategyPreview(strat, report, coinOverride = null, tfOverride = null) {
+    const token = ++previewSeq;
+    qpData = null;
+    StrategyReport.mount($('qpTradeRows'),null);
+    $('qpTradeRows').replaceChildren();
+    $('qpMetrics').replaceChildren();
+    $('qpChart').style.visibility='hidden';
     qpStrat = strat;
     qpReport = report;
     const rowsForStrat = (report?.rows || []).filter(x => x.tf === (strat.tf || strat.timeframe) && (x.presetId === strat.presetId || x.label === strat.label));
@@ -668,7 +679,8 @@
     $('qPreviewPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     try {
-      qpData = await Engine.runPreview({
+      const preview = await Engine.runPreview({
+        ...reportSettings(report), candleType: strat.candleType,
         id: qpCoin, tf: qpTf, model: strat.model || 'ema',
         emaFast: strat.emaFast || 9, emaSlow: strat.emaSlow || 21,
         stAtr: strat.stAtr || 4, stMult: strat.stMult || 1.4,
@@ -680,17 +692,22 @@
         capital: report?.capital || strat.capital || 40000,
         days: report?.days || strat.days || 3,
       });
+      if(token!==previewSeq)return;
+      qpData=preview;
+      $('qpChart').style.visibility='';
       const z = $('qpZoom').value;
       qpViewSize = z === 'ALL' ? qpData.priceBars.length : Math.min(Number(z) || 240, Math.max(30, qpData.priceBars.length));
       qpViewStart = Math.max(0, qpData.priceBars.length - qpViewSize);
       renderPreviewDetail(sortedCoins);
     } catch (e) {
+      if(token!==previewSeq)return;
       $('qpChartSub').textContent = 'Błąd ładowania wykresu: ' + e.message;
     }
   }
 
   function renderPreviewDetail(sortedCoins = []) {
     const r = qpData;
+    StrategyReport.mount($('qpTradeRows'),r,()=>({candle:qpCandleType,rank:sortedCoins.find(c=>c.id===r.id&&c.tf===r.timeframe),fee:qpReport?.feeBps,slip:qpReport?.slippageBps}));
     if (!r) return;
     const wins = (r.trades || []).filter(t => t.pnl > 0);
     const losses = (r.trades || []).filter(t => t.pnl < 0);
@@ -1361,6 +1378,10 @@
   }
 
   async function openAutoPreview(row, tfOverride = null) {
+    const token=++autoPreviewSeq, report=autoData;
+    atpData=null;
+    StrategyReport.mount($('atpChart'),null);
+    $('atpChart').style.visibility='hidden';
     atpStrat = row;
     atpTf = tfOverride || row.tf || '5m';
     if (!tfOverride) atpCandleType = row.candleType || (row.model?.startsWith('ha_') ? 'ha' : 'normal');
@@ -1376,13 +1397,18 @@
     $('atPreviewPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     try {
-      atpData = await Engine.runPreview({ ...row, tf: atpTf });
+      const preview=await Engine.runPreview({ ...row, ...reportSettings(report), days:report?.days||row.days, tf: atpTf });
+      if(token!==autoPreviewSeq)return;
+      atpData=preview;
+      $('atpChart').style.visibility='';
+      StrategyReport.mount($('atpChart'),atpData,()=>({candle:atpCandleType,rank:row.tf===atpTf?row:null,fee:report?.feeBps,slip:report?.slippageBps}));
       const z = $('atpZoom').value;
       atpViewSize = z === 'ALL' ? atpData.priceBars.length : Math.min(Number(z) || 240, Math.max(30, atpData.priceBars.length));
       atpViewStart = Math.max(0, atpData.priceBars.length - atpViewSize);
       $('atpSub').textContent = `${shortCoin(row.id)} · ${atpTf} · ${atpData.count} transakcji · Netto: ${usd(atpData.net)} (${pct(atpData.returnPct)}) · ${atpData.bars} świec`;
       drawAtpChart();
     } catch (e) {
+      if(token!==autoPreviewSeq)return;
       $('atpSub').textContent = 'Błąd: ' + e.message;
     }
   }
@@ -1656,6 +1682,7 @@
       </article>`;
 
     if (hasBars) {
+      StrategyReport.mount($('bTradeRows'),r,()=>({candle:bCandleType}));
       if (detachBackCtrl) detachBackCtrl();
       detachBackCtrl = Charts.attachChartController($('backChart'), $('backScroll'),
         () => ({ total: bDetail?.priceBars?.length || 0, viewSize: bViewSize, viewStart: bViewStart, setView: (s, sz) => { bViewStart = s; bViewSize = sz; } }),
